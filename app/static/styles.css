@@ -118,6 +118,14 @@ button.primary kbd { margin-left: 6px; }
 .chartbox { position: relative; height: 280px; }
 .chartbox.short { height: 200px; }
 
+/* results sub-tabs (Primary / Diversification / Stress) */
+.rtabs { display: flex; gap: 6px; margin: 4px 0 16px; border-bottom: 1px solid var(--border); }
+.rtabs button { flex: 1 1 0; background: none; border: none; border-bottom: 2px solid transparent;
+  padding: 10px 8px; font-size: 14px; font-weight: 600; color: var(--muted); cursor: pointer; white-space: nowrap; }
+.rtabs button:hover { color: var(--text); }
+.rtabs button[aria-selected="true"] { color: var(--accent); border-bottom-color: var(--accent); }
+@media (max-width: 520px) { .rtabs button { font-size: 12px; padding: 9px 4px; } }
+
 .table { width: 100%; border-collapse: collapse; font-size: 13px; margin-top: 10px; font-variant-numeric: tabular-nums; }
 .table th, .table td { padding: 5px 6px; border-bottom: 1px solid var(--border); text-align: right; }
 .table td { white-space: nowrap; }
@@ -130,6 +138,29 @@ button.primary kbd { margin-left: 6px; }
 .heat { border-collapse: collapse; font-size: 12px; font-variant-numeric: tabular-nums; }
 .heat th, .heat td { padding: 6px 8px; text-align: center; white-space: nowrap; }
 .heat th { color: var(--muted); font-weight: 500; }
+.heat td.na { color: var(--muted); }
+
+/* correlation-regime diagnostic */
+.regime-stats { font-size: 14px; line-height: 1.5; margin-bottom: 12px;
+  border-left: 3px solid var(--accent); padding: 8px 12px; background: rgb(127 127 127 / 0.06); border-radius: 0 6px 6px 0; }
+.regime-stats .stress { color: var(--bad); }
+.regime-stats .delta { color: var(--muted); font-variant-numeric: tabular-nums; }
+.regime-stats .muted { color: var(--muted); }
+.regime-heats { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-top: 14px; }
+.regime-heats > div { min-width: 0; }  /* let the inner .scroll clip instead of stretching the grid */
+.regime-heats h4 { margin: 0 0 6px; font-size: 13px; color: var(--muted); font-weight: 600; }
+#regimeHint { margin-top: 12px; }
+@media (max-width: 700px) { .regime-heats { grid-template-columns: 1fr; } }
+
+/* named historical stress tests */
+.stress-episode { margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--border); }
+.stress-episode:first-of-type { border-top: none; padding-top: 4px; }
+.stress-episode h4 { margin: 0 0 6px; font-size: 15px; }
+.stress-episode h4 .win { color: var(--muted); font-weight: 500; font-size: 12px; }
+.stress-stats { display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: 13px; margin-bottom: 8px; }
+.stress-stats .stress { color: var(--bad); }
+.stress-stats .muted { color: var(--muted); }
+#stressIntro code { font-size: 12px; background: rgb(127 127 127 / 0.12); padding: 1px 4px; border-radius: 4px; }
 
 .assumptions { color: var(--muted); font-size: 12px; margin-top: 16px; }
 .footer { color: var(--muted); font-size: 12px; text-align: center; padding: 10px 20px 30px; max-width: 900px; margin: 0 auto; }

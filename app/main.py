@@ -5,6 +5,7 @@ Stateless by design: nothing the user sends is stored or logged beyond the reque
 
 from __future__ import annotations
 
+import os
 from pathlib import Path
 from typing import Literal
 
@@ -21,7 +22,25 @@ DISCLAIMER_VERSION = "2026-09-25"
 MAX_CSV_CHARS = 2_000_000
 MAX_UPLOAD_B64 = 20_000_000  # ~15 MB binary per uploaded file (e.g. a Bhavcopy zip)
 
-app = FastAPI(title="Portfolio Optimizer", version="0.1.0", docs_url="/api/docs")
+app = FastAPI(title="WeightWise", version="0.1.0", docs_url="/api/docs")
+
+# Named stress tests read a LOCAL historical reference (NSE/niftyindices data). Serving
+# that data publicly is a licensing question (see COMPLIANCE.md §5), so the feature is
+# OFF by default — a bare deployment never serves it. Enable it deliberately, only where
+# you have the right to display the data, by setting ENABLE_STRESS_REFERENCE=1 or creating
+# the local (gitignored) marker file app/reference/.enabled.
+_REF_ENV = os.getenv("ENABLE_STRESS_REFERENCE", "").strip().lower() in ("1", "true", "yes", "on")
+_REF_MARKER = (STATIC.parent / "reference" / ".enabled").exists()
+STRESS_REFERENCE_ENABLED = _REF_ENV or _REF_MARKER
+REFERENCE = data.load_reference() if STRESS_REFERENCE_ENABLED else {}
+
+if STRESS_REFERENCE_ENABLED and REFERENCE:
+    print(f"[WeightWise] Historical stress reference ENABLED - serving {len(REFERENCE)} local series. "
+          "Confirm you have the right to display this data before any PUBLIC deployment.")
+elif data.reference_present() and not STRESS_REFERENCE_ENABLED:
+    print("[WeightWise] Reference data found but the named stress tests are DISABLED "
+          "(deployment-safe default). To turn them on locally, create app/reference/.enabled "
+          "or set ENABLE_STRESS_REFERENCE=1 - only where you may display this data.")
 
 
 class NseFile(BaseModel):
@@ -124,6 +143,8 @@ def optimize(req: OptimizeRequest):
     baseline = optimizer.summarize(inputs, np.full(n, 1 / n), req.risk_free)
     rc = optimizer.risk_contributions(w, inputs.cov)
     vols = np.sqrt(np.diag(inputs.cov))
+    regime = optimizer.correlation_regimes(inputs.returns, w, inputs.periods_per_year)
+    stress = optimizer.stress_test(REFERENCE, inputs.assets, w)
 
     # Thin the growth series so the payload stays small (~300 points).
     step = max(1, len(stats["growth"]) // 300)
@@ -153,6 +174,8 @@ def optimize(req: OptimizeRequest):
             "assets": inputs.assets,
             "matrix": np.round(inputs.returns.corr().to_numpy(), 3).tolist(),
         },
+        "correlation_regime": regime,
+        "stress": stress,
         "frontier": [{k: _r(v) for k, v in p.items()} for p in frontier],
         "growth": {
             "dates": dates,

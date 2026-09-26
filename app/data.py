@@ -96,6 +96,29 @@ def _inr_to_number(s: pd.Series) -> pd.Series:
     return pd.to_numeric(s.astype(str).str.replace(",", "", regex=False).str.strip(), errors="coerce")
 
 
+def _read_archive_series(name: str, text: str) -> tuple[str, pd.Series]:
+    """Parse one NSE Security-wise archive CSV into (symbol, date-indexed close Series)."""
+    try:
+        raw = _norm_cols(pd.read_csv(io.StringIO(text)))
+    except Exception as exc:
+        raise DataError(f"Could not read {name}: {exc}") from exc
+    if not NSE_ARCHIVE_COLS.issubset(raw.columns):
+        raise DataError(
+            f"'{name}' isn't an NSE Security-wise archive file "
+            "(it needs Symbol, Date and Close Price columns)."
+        )
+    if "series" in raw.columns:  # keep cash-market equity rows only
+        raw = raw[raw["series"].astype(str).str.strip().str.upper() == "EQ"]
+    symbol = str(raw["symbol"].iloc[0]).strip().upper() if len(raw) else name
+    dates = pd.to_datetime(raw["date"].astype(str).str.strip(), format="%d-%b-%Y", errors="coerce")
+    close = _inr_to_number(raw["close price"])
+    s = pd.Series(close.to_numpy(), index=dates).dropna()
+    s = s[~s.index.isna()]
+    if s.empty:
+        raise DataError(f"No usable price rows found in '{name}'.")
+    return symbol, s
+
+
 def parse_nse_archive(
     files: list[tuple[str, str]], min_rows: int = MIN_ROWS
 ) -> tuple[pd.DataFrame, list[str]]:
@@ -110,24 +133,7 @@ def parse_nse_archive(
     series: dict[str, pd.Series] = {}
     warnings: list[str] = []
     for name, text in files:
-        try:
-            raw = _norm_cols(pd.read_csv(io.StringIO(text)))
-        except Exception as exc:
-            raise DataError(f"Could not read {name}: {exc}") from exc
-        if not NSE_ARCHIVE_COLS.issubset(raw.columns):
-            raise DataError(
-                f"'{name}' isn't an NSE Security-wise archive file "
-                "(it needs Symbol, Date and Close Price columns)."
-            )
-        if "series" in raw.columns:  # keep cash-market equity rows only
-            raw = raw[raw["series"].astype(str).str.strip().str.upper() == "EQ"]
-        symbol = str(raw["symbol"].iloc[0]).strip().upper() if len(raw) else name
-        dates = pd.to_datetime(raw["date"].astype(str).str.strip(), format="%d-%b-%Y", errors="coerce")
-        close = _inr_to_number(raw["close price"])
-        s = pd.Series(close.to_numpy(), index=dates).dropna()
-        s = s[~s.index.isna()]
-        if s.empty:
-            raise DataError(f"No usable price rows found in '{name}'.")
+        symbol, s = _read_archive_series(name, text)
         if symbol in series:
             warnings.append(f"'{symbol}' appears in more than one file; keeping the first.")
             continue
@@ -140,6 +146,144 @@ def parse_nse_archive(
     prices.index.name = "date"
     clean, w = clean_prices(prices, min_rows=min_rows)
     return clean, warnings + w
+
+
+# NSE symbols that changed over time — map the old ticker to the current one so a
+# company's history stitches together across the rename. Stress tests only ever measure
+# *within* a single window, so joining the segments never crosses the gap. Extend as needed.
+SYMBOL_ALIASES = {"INFOSYSTCH": "INFY"}  # Infosys Technologies -> Infosys
+
+
+def stitch_archive_series(files: list[tuple[str, str]]) -> dict[str, pd.Series]:
+    """Merge many Security-wise files into one date-sorted Series **per symbol**.
+
+    Unlike `parse_nse_archive`, this stacks multiple files of the *same* symbol across
+    date ranges (dropping duplicate dates, keeping the last) and does no cross-symbol
+    alignment — used to build the reusable historical reference, where each symbol's
+    coverage differs and gaps between episode windows are expected.
+    """
+    out: dict[str, list[pd.Series]] = {}
+    for name, text in files:
+        symbol, s = _read_archive_series(name, text)
+        symbol = SYMBOL_ALIASES.get(symbol, symbol)
+        out.setdefault(symbol, []).append(s)
+    merged: dict[str, pd.Series] = {}
+    for symbol, parts in out.items():
+        s = pd.concat(parts)
+        s = s[~s.index.isna()]
+        s = s[~s.index.duplicated(keep="last")].sort_index()
+        merged[symbol] = s
+    return merged
+
+
+# ---------------------------------------------------------------- index history (benchmark)
+
+NIFTY_KEY = "NIFTY 50"
+
+
+def parse_index_series(files: list[tuple[str, str]]) -> tuple[str, pd.Series]:
+    """Parse NSE / niftyindices index history CSVs into (index name, close Series).
+
+    Tolerant of column naming across sources: needs a date-like column and a close-like
+    column ('Close' or 'Closing Index Value'). Dates are usually 'DD-Mon-YYYY'.
+    """
+    parts: list[pd.Series] = []
+    name_out = NIFTY_KEY
+    for name, text in files:
+        try:
+            raw = _norm_cols(pd.read_csv(io.StringIO(text)))
+        except Exception as exc:
+            raise DataError(f"Could not read {name}: {exc}") from exc
+        cols = list(raw.columns)
+        date_col = next((c for c in cols if c == "date" or "date" in c), None)
+        close_col = next(
+            (c for c in cols if c in ("close", "closing index value", "close price") or c.startswith("close")),
+            None,
+        )
+        if not date_col or not close_col:
+            raise DataError(
+                f"'{name}' isn't a recognised index-history file (needs Date and Close columns)."
+            )
+        if "index name" in cols and len(raw):
+            nm = str(raw["index name"].iloc[0]).strip()
+            if nm:
+                name_out = nm
+        raw_dates = raw[date_col].astype(str).str.strip()
+        dates = None
+        for fmt in ("%d-%b-%Y", "%d %b %Y", "%Y-%m-%d", "%d-%m-%Y"):  # niftyindices uses "28 Nov 2008"
+            d = pd.to_datetime(raw_dates, format=fmt, errors="coerce")
+            if d.isna().mean() < 0.5:
+                dates = d
+                break
+        if dates is None:  # last resort: let pandas infer
+            dates = pd.to_datetime(raw_dates, errors="coerce", dayfirst=True)
+        s = pd.Series(_inr_to_number(raw[close_col]).to_numpy(), index=dates).dropna()
+        s = s[~s.index.isna()]
+        if not s.empty:
+            parts.append(s)
+    if not parts:
+        raise DataError("No usable index rows found.")
+    s = pd.concat(parts)
+    s = s[~s.index.duplicated(keep="last")].sort_index()
+    return name_out, s
+
+
+def _read_dir_csvs(directory: str) -> list[tuple[str, str]]:
+    """Read every .csv under a directory (recursively) as (filename, text)."""
+    if not os.path.isdir(directory):
+        return []
+    out = []
+    for root, _dirs, files in os.walk(directory):
+        for fn in sorted(files):
+            if fn.lower().endswith(".csv"):
+                with open(os.path.join(root, fn), encoding="utf-8-sig", errors="replace") as fh:
+                    out.append((fn, fh.read()))
+    return out
+
+
+def _reference_root(root: str | None) -> str:
+    return root or os.path.join(os.path.dirname(__file__), "reference")
+
+
+def reference_present(root: str | None = None) -> bool:
+    """True if any reference CSV exists on disk (used to prompt about the deploy gate)."""
+    base = _reference_root(root)
+    for sub in ("nifty", "stocks"):
+        d = os.path.join(base, sub)
+        if os.path.isdir(d):
+            for _r, _ds, files in os.walk(d):
+                if any(f.lower().endswith(".csv") for f in files):
+                    return True
+    return False
+
+
+def load_reference(root: str | None = None) -> dict[str, pd.Series]:
+    """Load the local historical reference used for named stress tests.
+
+    Reads `<root>/nifty/*.csv` (as the NIFTY 50 benchmark) and `<root>/stocks/*.csv`
+    (Security-wise archives, stitched per symbol). Returns {symbol: close Series}, or an
+    empty dict when the folder is absent — the tool works fine without it. This data is
+    kept out of the repo (gitignored); populate it once. See app/reference/README.md.
+    """
+    root = _reference_root(root)
+    ref: dict[str, pd.Series] = {}
+    nifty_files = _read_dir_csvs(os.path.join(root, "nifty"))
+    if nifty_files:
+        try:
+            _, s = parse_index_series(nifty_files)
+            if len(s):
+                ref[NIFTY_KEY] = s
+        except DataError:
+            pass
+    stock_files = _read_dir_csvs(os.path.join(root, "stocks"))
+    if stock_files:
+        try:
+            for sym, s in stitch_archive_series(stock_files).items():
+                if len(s):
+                    ref[sym] = s
+        except DataError:
+            pass
+    return ref
 
 
 # ---------------------------------------------------------------- CM Bhavcopy

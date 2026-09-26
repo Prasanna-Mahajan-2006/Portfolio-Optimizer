@@ -10,3 +10,8 @@ __pycache__/
 # Local NSE downloads used for parser tests — not redistributed (NSE terms).
 # Tests that need these skip automatically when the folder is absent.
 sample_data/
+
+# Historical reference data for named stress tests — local only, not redistributed.
+# Everything under app/reference/ is ignored except its README.
+/app/reference/*
+!/app/reference/README.md

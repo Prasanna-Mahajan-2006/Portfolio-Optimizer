@@ -1,4 +1,4 @@
-# Product Plan — Portfolio Optimizer
+# Product Plan — WeightWise
 
 ## 1. Positioning
 
@@ -30,6 +30,7 @@ Three pages, with a segmented **Home / How it works** control in the header:
  │   ▸ Advanced settings (collapsed)            │   │ Efficient frontier               │
  │ [ Run analysis  Ctrl+Enter ]                 │   │ Historical growth vs baseline    │
  └──────────────────────────────────────────────┘   │ Correlation heatmap · CSV export │
+ │ Correlation in downturns (regime) │
                                                     └──────────────────────────────────┘
 ```
 
@@ -78,6 +79,10 @@ Browser (static HTML/JS + Chart.js)  ──JSON──►  FastAPI  ──►  da
 - Lawyer review of `/legal`; fill operator/contact placeholders
 
 **Phase 2 — Better analysis**
+- **Correlation-regime diagnostic.** ✅ *Built.* Shows that diversification tends to fade in a crash: a rolling
+  average pairwise correlation over time with the selected portfolio's drawdown overlaid, plus a normal-vs-crisis
+  comparison — average correlation and side-by-side heatmaps for "normal periods" vs the worst drawdowns, where
+  "crisis" = the deepest ~20% of days the portfolio spent below its prior peak. Purely descriptive/backward-looking.
 - Per-asset min/max limits and group limits (e.g. "equity ≤ 70%")
 - Current holdings input → show drift vs. model weights (still user-driven, no advice)
 - Alternative return estimates: shrunk means, CAPM-implied, Black-Litterman with user views
@@ -89,7 +94,11 @@ Browser (static HTML/JS + Chart.js)  ──JSON──►  FastAPI  ──►  da
 - Shareable result links (encode inputs in URL fragment, not server storage)
 - PDF report export
 - Optional accounts to save portfolios (triggers DPDP/GDPR obligations — consent, retention, deletion)
-- Scenario / stress tests (2008, 2020 COVID crash, rate shocks)
+- Scenario / stress tests (2008, 2020 COVID crash, rate shocks). *Started:* **named historical stress tests**
+  replay three real crashes (2008 GFC, March 2020, 2022) from a **local reference library** (gitignored
+  `app/reference/`, loaded once) — real drawdown depth and worst day, not Monte Carlo. Ships Nifty-first
+  (market context always shown); the engine is symbol-agnostic, so dropping per-stock history into the
+  reference auto-enables the optimized-mix-vs-equal-weight replay with no code change.
 
 **Only with regulatory registration or a registered partner** — risk-profiling questionnaires that map
 to allocations, security recommendations, paid personalised plans, broker order placement.

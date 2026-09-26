@@ -43,6 +43,7 @@ async function init() {
   }
 
   $$(".tabs button").forEach((b) => (b.onclick = () => selectSource(b.dataset.source)));
+  $$(".rtabs button").forEach((b) => (b.onclick = () => selectResultTab(b.dataset.rtab)));
   setupUpload();
   setupNseTab("archive");
   setupNseTab("bhavcopy");
@@ -59,6 +60,15 @@ function selectSource(src) {
   state.source = src;
   $$(".tabs button").forEach((b) => b.setAttribute("aria-selected", b.dataset.source === src));
   $$(".tabpane").forEach((p) => (p.hidden = p.dataset.pane !== src));
+}
+
+// Results sub-tabs (Primary / Diversification / Stress). Remembered across runs.
+function selectResultTab(name) {
+  $$(".rtabs button").forEach((b) => b.setAttribute("aria-selected", b.dataset.rtab === name));
+  $$(".result-pane").forEach((p) => (p.hidden = p.dataset.rpane !== name));
+  store.set("resultTab", name);
+  // Charts built while their pane was hidden come out zero-sized; resize once visible.
+  requestAnimationFrame(() => Object.values(charts).forEach((c) => { try { c.resize(); } catch (e) { /* no-op */ } }));
 }
 
 function setupUpload() {
@@ -250,6 +260,9 @@ function render(d, req) {
   renderFrontier(d);
   renderGrowth(d.growth);
   renderCorrelation(d.correlation);
+  renderCorrelationRegime(d.correlation_regime);
+  renderStress(d.stress);
+  selectResultTab(store.get("resultTab") || "primary");
   if (window.innerWidth < 900) $("#output").scrollIntoView({ behavior: "smooth" });
 }
 
@@ -346,14 +359,163 @@ function renderGrowth(g) {
   });
 }
 
-function renderCorrelation(c) {
+// Render a correlation matrix into a <table class="heat">. Cells may be null
+// (undefined correlation, e.g. a flat series in a subset) and render blank.
+function heatTable(sel, assets, matrix) {
   const cell = (v) => {
+    if (v == null || Number.isNaN(v)) return `<td class="na">·</td>`;
     const a = Math.abs(v) * 0.75;
     const bg = v >= 0 ? `rgb(229 72 77 / ${a})` : `rgb(36 86 214 / ${a})`;
     return `<td style="background:${bg}">${v.toFixed(2)}</td>`;
   };
-  $("#corr").innerHTML = `<tr><th></th>${c.assets.map((a) => `<th>${esc(a)}</th>`).join("")}</tr>` +
-    c.matrix.map((row, i) => `<tr><th>${esc(c.assets[i])}</th>${row.map(cell).join("")}</tr>`).join("");
+  $(sel).innerHTML = `<tr><th></th>${assets.map((a) => `<th>${esc(a)}</th>`).join("")}</tr>` +
+    matrix.map((row, i) => `<tr><th>${esc(assets[i])}</th>${row.map(cell).join("")}</tr>`).join("");
+}
+
+function renderCorrelation(c) {
+  heatTable("#corr", c.assets, c.matrix);
+}
+
+// Correlation-regime diagnostic: rolling average correlation vs the portfolio's
+// drawdown, plus normal-vs-crisis averages and side-by-side heatmaps. All backward
+// -looking and hypothetical — descriptive only, never advice.
+function renderCorrelationRegime(cr) {
+  const card = $("#regimeCard");
+  if (!cr) { card.hidden = true; return; }
+  card.hidden = false;
+  const t = themeColors();
+
+  // Headline callout: how much higher correlation ran during the worst drawdowns.
+  const stats = $("#regimeStats");
+  if (cr.avg_normal != null && cr.avg_stress != null) {
+    const delta = cr.avg_stress - cr.avg_normal;
+    const pts = `${delta >= 0 ? "+" : ""}${Math.round(delta * 100)} pts`;
+    stats.innerHTML =
+      `Average pairwise correlation ran <b>${pct(cr.avg_normal, 0)}</b> in normal periods, but ` +
+      `<b class="stress">${pct(cr.avg_stress, 0)}</b> during the worst drawdowns ` +
+      `<span class="delta">(${esc(pts)})</span>. ` +
+      (delta > 0.02
+        ? "Holdings moved together more just when diversification was supposed to help — a known limit."
+        : "Here it stayed broadly similar, but that isn't guaranteed in future stress.");
+  } else {
+    stats.innerHTML = `<span class="muted">${cr.notes.map(esc).join(" ") || "Not enough data for a crisis comparison."}</span>`;
+  }
+
+  // Rolling line: average correlation (left axis) with drawdown (right axis).
+  const roll = cr.rolling;
+  const canvasWrap = $("#regimeChart").parentElement;
+  if (roll && roll.dates.length) {
+    canvasWrap.hidden = false;
+    makeChart("regimeChart", {
+      type: "line",
+      data: { labels: roll.dates, datasets: [
+        { label: "Avg correlation", yAxisID: "y",
+          data: roll.avg_corr.map((v) => (v == null ? null : v * 100)),
+          borderColor: t.accent, pointRadius: 0, borderWidth: 2, spanGaps: true },
+        { label: "Portfolio drawdown", yAxisID: "y1",
+          data: roll.drawdown.map((v) => (v == null ? null : v * 100)),
+          borderColor: "#e5484d", backgroundColor: "rgb(229 72 77 / 0.12)",
+          pointRadius: 0, borderWidth: 1.5, fill: true, spanGaps: true },
+      ] },
+      options: { maintainAspectRatio: false, interaction: { mode: "index", intersect: false },
+        scales: {
+          x: { ticks: { maxTicksLimit: 8 } },
+          y: { position: "left", title: { display: true, text: "Avg correlation (%)" }, suggestedMin: 0, suggestedMax: 100 },
+          y1: { position: "right", title: { display: true, text: "Drawdown (%)" }, grid: { drawOnChartArea: false }, max: 0 },
+        },
+        plugins: { legend: { labels: { boxWidth: 10 } },
+          tooltip: { callbacks: { label: (c) => `${c.dataset.label}: ${c.raw == null ? "—" : c.raw.toFixed(1) + "%"}` } } } },
+    });
+  } else {
+    charts["regimeChart"]?.destroy();
+    canvasWrap.hidden = true;
+  }
+
+  // Side-by-side normal vs crisis heatmaps (or a note if the sample was too thin).
+  const heats = $(".regime-heats");
+  if (cr.matrix_normal && cr.matrix_stress) {
+    heats.hidden = false;
+    heatTable("#corrNormal", cr.assets, cr.matrix_normal);
+    heatTable("#corrStress", cr.assets, cr.matrix_stress);
+  } else {
+    heats.hidden = true;
+  }
+
+  const winNote = roll && roll.dates.length ? `Rolling window: ${cr.window} periods. ` : "";
+  $("#regimeHint").textContent =
+    `${winNote}"Worst drawdowns" = the deepest ${Math.round(cr.stress_pct * 100)}% of days the selected ` +
+    `portfolio spent below its prior peak (${cr.stress_days} of ${cr.stress_days + cr.normal_days} periods). ` +
+    `Historical and hypothetical.`;
+}
+
+// Named historical stress tests: replay named crashes (2008 / Mar 2020 / 2022) from the
+// local reference library. The market (NIFTY 50) path is shown whenever its data is
+// loaded; the optimized-mix path appears once every stock's history is in the reference.
+function renderStress(s) {
+  const card = $("#stressCard");
+  if (!s) { card.hidden = true; return; }
+  card.hidden = false;
+  // Clear any charts from a previous run before rebuilding.
+  Object.keys(charts).filter((k) => k.startsWith("stress_")).forEach((k) => { charts[k].destroy(); delete charts[k]; });
+
+  if (!s.has_reference) {
+    $("#stressIntro").innerHTML =
+      'Set up local reference data to enable these — drop <b>NIFTY 50</b> history into ' +
+      '<code>app/reference/nifty/</code> and restart. See the folder\'s README.';
+    $("#stressEpisodes").innerHTML = "";
+    return;
+  }
+  $("#stressIntro").innerHTML =
+    "How the market — and your mix, once its stocks are in the reference — actually moved in each crash. " +
+    "Real history, hypothetical for your holdings; past performance is not indicative of future results.";
+
+  const dd = (p) => (p && p.max_drawdown != null ? pct(p.max_drawdown, 1) : "—");
+  const wd = (p) => (p && p.worst_day != null ? pct(p.worst_day, 1) : "—");
+
+  $("#stressEpisodes").innerHTML = s.episodes.map((ep) => {
+    const m = ep.market, pf = ep.portfolio;
+    let stats = m.available
+      ? `<span><b>NIFTY 50</b>: drawdown <b class="stress">${dd(m)}</b>, worst day ${wd(m)}</span>`
+      : `<span class="muted">${esc(m.reason || "Market data unavailable.")}</span>`;
+    if (pf.available) {
+      stats += `<span><b>Your mix</b>: drawdown <b class="stress">${dd(pf.portfolio)}</b>, worst day ${wd(pf.portfolio)}`
+        + ` · equal weight ${dd(pf.equal_weight)}</span>`;
+    } else {
+      stats += `<span class="muted">Your mix: ${esc(pf.reason || "add stock history to see this.")}</span>`;
+    }
+    const hasChart = m.available || pf.available;
+    return `<div class="stress-episode">
+      <h4>${esc(ep.label)} <span class="win">${ep.start} → ${ep.end}</span></h4>
+      <div class="stress-stats">${stats}</div>
+      ${hasChart ? `<div class="chartbox short"><canvas id="stress_${ep.key}"></canvas></div>` : ""}
+    </div>`;
+  }).join("");
+
+  // Build one line chart per episode (portfolio value rebased to 100 at the window start).
+  const t = themeColors();
+  s.episodes.forEach((ep) => {
+    const panels = [];
+    if (ep.market.available) panels.push({ label: "NIFTY 50", color: t.text, p: ep.market });
+    if (ep.portfolio.available) {
+      panels.push({ label: "Optimized mix", color: t.accent, p: ep.portfolio.portfolio });
+      panels.push({ label: "Equal weight", color: "#e0a100", p: ep.portfolio.equal_weight });
+    }
+    if (!panels.length) return;
+    const allDates = [...new Set(panels.flatMap((x) => x.p.path.dates))].sort();
+    const datasets = panels.map((x) => {
+      const map = new Map(x.p.path.dates.map((d, i) => [d, x.p.path.values[i]]));
+      return { label: x.label, data: allDates.map((d) => (map.has(d) ? map.get(d) : null)),
+        borderColor: x.color, pointRadius: 0, borderWidth: 2, spanGaps: true };
+    });
+    makeChart("stress_" + ep.key, {
+      type: "line",
+      data: { labels: allDates, datasets },
+      options: { maintainAspectRatio: false, interaction: { mode: "index", intersect: false },
+        scales: { x: { ticks: { maxTicksLimit: 6 } }, y: { title: { display: true, text: "Value (start = 100)" } } },
+        plugins: { legend: { labels: { boxWidth: 10 } },
+          tooltip: { callbacks: { label: (c) => `${c.dataset.label}: ${c.raw == null ? "—" : c.raw.toFixed(1)}` } } } },
+    });
+  });
 }
 
 // ------------------------------------------------------------------ downloads
@@ -369,7 +531,7 @@ function downloadResults() {
   if (!state.last) return;
   const { data: d, request: r } = state.last;
   const lines = [
-    "# Portfolio Optimizer - hypothetical output for educational use only. Not investment advice.",
+    "# WeightWise - hypothetical output for educational use only. Not investment advice.",
     `# Objective: ${OBJ_LABEL[r.objective]}; period ${d.period.start} to ${d.period.end}; risk-free ${pct(r.risk_free, 2)}`,
     "asset,weight,risk_contribution",
     ...d.allocation.map((a) => `${csvCell(a.asset)},${a.weight},${a.risk_contribution}`),
@@ -377,6 +539,24 @@ function downloadResults() {
     "metric,portfolio,equal_weight",
     ...Object.keys(d.metrics).map((k) => `${k},${d.metrics[k]},${d.baseline_metrics[k]}`),
   ];
+  const cr = d.correlation_regime;
+  if (cr && cr.avg_normal != null && cr.avg_stress != null) {
+    lines.push(
+      "",
+      "correlation_regime,value",
+      `avg_correlation_normal,${cr.avg_normal}`,
+      `avg_correlation_worst_drawdowns,${cr.avg_stress}`,
+    );
+  }
+  const st = d.stress;
+  if (st && st.has_reference && st.episodes.some((e) => e.market.available || e.portfolio.available)) {
+    lines.push("", "stress_test,market_drawdown,portfolio_drawdown");
+    st.episodes.forEach((e) => {
+      const md = e.market.available ? e.market.max_drawdown : "";
+      const pd = e.portfolio.available ? e.portfolio.portfolio.max_drawdown : "";
+      lines.push(`${csvCell(e.label)},${md},${pd}`);
+    });
+  }
   downloadFile("portfolio-analysis.csv", lines.join("\n"));
 }
 

@@ -2,6 +2,7 @@ import glob
 import os
 
 import numpy as np
+import pandas as pd
 import pytest
 from fastapi.testclient import TestClient
 
@@ -75,6 +76,134 @@ def test_parse_csv_rejects_garbage():
         data.parse_csv("a,b,c\nx,1,2\ny,3,4\n")
 
 
+# ---- correlation-regime diagnostic ----
+
+def test_correlation_regimes_structure(inputs):
+    n = len(inputs.assets)
+    w = np.full(n, 1 / n)
+    cr = optimizer.correlation_regimes(inputs.returns, w, inputs.periods_per_year)
+    assert cr["assets"] == inputs.assets
+    assert cr["window"] > 0
+    roll = cr["rolling"]
+    assert len(roll["dates"]) == len(roll["avg_corr"]) == len(roll["drawdown"]) > 0
+    assert cr["stress_days"] + cr["normal_days"] == len(inputs.returns)
+    for v in (cr["avg_normal"], cr["avg_stress"]):
+        assert v is None or -1.0 <= v <= 1.0
+    for v in roll["avg_corr"]:
+        assert v is None or -1.0 <= v <= 1.0
+
+
+def test_correlation_regimes_detects_stress_spike():
+    # Calm regime: two assets drift up on independent noise (near-zero correlation),
+    # building a peak. Stress regime: a sustained sell-off driven by a shared factor
+    # (correlations near 1) that keeps the portfolio underwater. The deepest-drawdown
+    # days fall inside that regime, so crisis correlation should far exceed normal.
+    rng = np.random.default_rng(0)
+    calm, crash = 220, 100
+    a = list(rng.normal(0.0006, 0.01, calm))
+    b = list(rng.normal(0.0006, 0.01, calm))
+    common = rng.normal(-0.008, 0.02, crash)  # shared down-market factor
+    a += list(common + rng.normal(0, 0.001, crash))
+    b += list(common + rng.normal(0, 0.001, crash))
+    idx = pd.date_range("2022-01-03", periods=calm + crash, freq="B")
+    returns = pd.DataFrame({"A": a, "B": b}, index=idx)
+    cr = optimizer.correlation_regimes(returns, np.array([0.5, 0.5]), 252)
+    assert cr["avg_normal"] is not None and cr["avg_stress"] is not None
+    assert cr["avg_stress"] > cr["avg_normal"] + 0.3
+    assert cr["matrix_stress"] is not None and cr["matrix_normal"] is not None
+
+
+def test_correlation_regimes_short_history_no_crash():
+    idx = pd.date_range("2024-01-01", periods=12, freq="B")
+    returns = pd.DataFrame(
+        {"A": np.linspace(0.001, 0.002, 12), "B": np.linspace(0.002, 0.001, 12)}, index=idx
+    )
+    cr = optimizer.correlation_regimes(returns, np.array([0.5, 0.5]), 252)
+    assert cr["rolling"]["dates"] == []  # too short for a rolling line
+    assert cr["notes"]  # explains why
+
+
+# ---- named historical stress tests ----
+
+def _archive_csv(symbol, rows):  # rows: list of ("01-Jan-2008", close)
+    head = "Symbol,Series,Date,Close Price"
+    body = [f"{symbol},EQ,{d},{c}" for d, c in rows]
+    return "\n".join([head, *body]) + "\n"
+
+
+def _nifty_csv(rows):  # rows: list of ("01-Jan-2008", close)
+    head = "Index Name,Date,Open,High,Low,Close"
+    body = [f"Nifty 50,{d},{c},{c},{c},{c}" for d, c in rows]
+    return "\n".join([head, *body]) + "\n"
+
+
+def test_stitch_archive_series_merges_same_symbol():
+    f1 = ("a1.csv", _archive_csv("RELIANCE", [("01-Jan-2008", 100), ("02-Jan-2008", 101), ("03-Jan-2008", 102)]))
+    f2 = ("a2.csv", _archive_csv("RELIANCE", [("03-Jan-2008", 999), ("04-Jan-2008", 103)]))  # overlap kept last
+    out = data.stitch_archive_series([f1, f2])
+    s = out["RELIANCE"]
+    assert list(s.index.strftime("%Y-%m-%d")) == ["2008-01-01", "2008-01-02", "2008-01-03", "2008-01-04"]
+    assert s.loc["2008-01-03"] == 999
+
+
+def test_stitch_archive_series_applies_symbol_alias():
+    # Infosys traded as INFOSYSTCH (2008) then INFY — history should merge under INFY.
+    old = ("i08.csv", _archive_csv("INFOSYSTCH", [("02-Jan-2008", 1700), ("03-Jan-2008", 1680)]))
+    new = ("i22.csv", _archive_csv("INFY", [("03-Jan-2022", 1850), ("04-Jan-2022", 1870)]))
+    out = data.stitch_archive_series([old, new])
+    assert "INFOSYSTCH" not in out and "INFY" in out
+    assert len(out["INFY"]) == 4
+
+
+def test_parse_index_series():
+    name, s = data.parse_index_series([("nifty.csv", _nifty_csv([("01-Jan-2008", 6000), ("02-Jan-2008", 5900)]))])
+    assert name == "Nifty 50"
+    assert len(s) == 2 and s.iloc[0] == 6000
+
+
+def test_load_reference(tmp_path):
+    nd = tmp_path / "nifty"
+    nd.mkdir()
+    (nd / "nifty.csv").write_text(_nifty_csv([("01-Jan-2008", 6000), ("02-Jan-2008", 5900)]))
+    ref = data.load_reference(str(tmp_path))
+    assert "NIFTY 50" in ref and len(ref["NIFTY 50"]) == 2
+
+
+def test_stress_test_market_only():
+    dates = pd.bdate_range("2020-02-03", "2020-04-30")  # inside the COVID window
+    n = len(dates)
+    half = n // 2
+    nifty = pd.Series(np.concatenate([np.linspace(100, 110, half), np.linspace(110, 77, n - half)]), index=dates)
+    out = optimizer.stress_test({"NIFTY 50": nifty}, ["RELIANCE", "TCS"], [0.5, 0.5])
+    assert out["has_reference"] is True
+    covid = next(e for e in out["episodes"] if e["key"] == "covid_2020")
+    assert covid["market"]["available"] and covid["market"]["max_drawdown"] < -0.2
+    assert covid["portfolio"]["available"] is False and "RELIANCE" in covid["portfolio"]["missing"]
+    gfc = next(e for e in out["episodes"] if e["key"] == "gfc_2008")
+    assert gfc["market"]["available"] is False  # no 2008 data in this reference
+
+
+def test_stress_test_portfolio_available():
+    dates = pd.bdate_range("2020-02-03", "2020-04-30")
+    n = len(dates)
+    ref = {
+        "NIFTY 50": pd.Series(np.linspace(100, 70, n), index=dates),
+        "AAA": pd.Series(np.linspace(100, 60, n), index=dates),
+        "BBB": pd.Series(np.linspace(100, 80, n), index=dates),
+    }
+    out = optimizer.stress_test(ref, ["AAA", "BBB"], [0.5, 0.5])
+    covid = next(e for e in out["episodes"] if e["key"] == "covid_2020")
+    assert covid["portfolio"]["available"] is True
+    assert covid["portfolio"]["portfolio"]["max_drawdown"] < -0.2
+    assert covid["portfolio"]["equal_weight"]["available"] is True
+
+
+def test_stress_test_no_reference():
+    out = optimizer.stress_test({}, ["AAA", "BBB"], [0.5, 0.5])
+    assert out["has_reference"] is False and len(out["episodes"]) == 3
+    assert all(e["market"]["available"] is False for e in out["episodes"])
+
+
 client = TestClient(app)
 
 
@@ -84,6 +213,25 @@ def test_api_demo():
     body = r.json()
     assert sum(a["weight"] for a in body["allocation"]) == pytest.approx(1.0, abs=1e-4)
     assert body["frontier"] and body["growth"]["dates"]
+
+
+def test_api_optimize_has_regime():
+    r = client.post("/api/optimize", json={"source": "demo", "max_weight": 0.4})
+    assert r.status_code == 200
+    cr = r.json()["correlation_regime"]
+    assert set(cr["assets"]) and "rolling" in cr and "avg_stress" in cr
+    assert "matrix_stress" in cr and cr["window"] > 0
+    assert len(cr["rolling"]["dates"]) == len(cr["rolling"]["avg_corr"])
+
+
+def test_api_optimize_has_stress():
+    r = client.post("/api/optimize", json={"source": "demo", "max_weight": 0.4})
+    assert r.status_code == 200
+    st = r.json()["stress"]
+    assert {e["key"] for e in st["episodes"]} == {"gfc_2008", "covid_2020", "bear_2022"}
+    assert "has_reference" in st
+    for e in st["episodes"]:
+        assert "market" in e and "portfolio" in e
 
 
 def test_api_relaxes_tight_cap():

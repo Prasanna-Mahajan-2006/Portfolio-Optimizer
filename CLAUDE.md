@@ -1,4 +1,4 @@
-# Working instructions for Claude Code — Portfolio Optimizer
+# Working instructions for Claude Code — WeightWise
 
 Project context already lives in this repo — read these before making changes:
 - `docs/PLAN.md` — product plan, UX flow, architecture, phased feature roadmap (source of truth for *what* to build and in what order)

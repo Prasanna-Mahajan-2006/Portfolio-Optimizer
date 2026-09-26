@@ -3,15 +3,15 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Portfolio Optimizer</title>
+  <title>WeightWise</title>
   <meta name="description" content="Educational mean-variance portfolio analysis on historical data." />
-  <link rel="stylesheet" href="/styles.css?v=0.3.0" />
+  <link rel="stylesheet" href="/styles.css?v=0.5.1" />
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js" defer></script>
-  <script src="/app.js?v=0.3.0" defer></script>
+  <script src="/app.js?v=0.5.1" defer></script>
 </head>
 <body>
   <header class="topbar">
-    <div class="brand"><a href="/" style="color:inherit;text-decoration:none">Portfolio Optimizer</a> <span class="tag">Educational tool</span></div>
+    <div class="brand"><a href="/" style="color:inherit;text-decoration:none">WeightWise</a> <span class="tag">Educational tool</span></div>
     <div class="navwrap">
       <nav class="seg" aria-label="Pages">
         <a href="/" class="seg-btn">Home</a>
@@ -114,27 +114,68 @@
         <p class="meta" id="period"></p>
         <ul class="warnings" id="warnings"></ul>
 
-        <div class="kpis" id="kpis"></div>
+        <div class="rtabs" role="tablist" aria-label="Result sections">
+          <button role="tab" data-rtab="primary" aria-selected="true">Primary analysis</button>
+          <button role="tab" data-rtab="diversification" aria-selected="false">Diversification</button>
+          <button role="tab" data-rtab="stress" aria-selected="false">Stress tests</button>
+        </div>
 
-        <div class="cards">
-          <article class="card">
-            <h3>Allocation</h3>
-            <div class="chartbox short"><canvas id="allocChart"></canvas></div>
-            <table class="table" id="allocTable"></table>
-          </article>
-          <article class="card">
-            <h3>Efficient frontier</h3>
-            <div class="chartbox"><canvas id="frontierChart"></canvas></div>
-            <p class="hint">Each point on the curve is the lowest-volatility mix for a given expected return, within your weight limits.</p>
-          </article>
-          <article class="card wide">
-            <h3>Historical growth of 1 (hypothetical, rebalanced)</h3>
-            <div class="chartbox"><canvas id="growthChart"></canvas></div>
-          </article>
-          <article class="card wide">
-            <h3>Correlation</h3>
-            <div class="scroll"><table class="heat" id="corr"></table></div>
-          </article>
+        <!-- Primary analysis: the core optimization outputs -->
+        <div class="result-pane" data-rpane="primary">
+          <div class="kpis" id="kpis"></div>
+          <div class="cards">
+            <article class="card">
+              <h3>Allocation</h3>
+              <div class="chartbox short"><canvas id="allocChart"></canvas></div>
+              <table class="table" id="allocTable"></table>
+            </article>
+            <article class="card">
+              <h3>Efficient frontier</h3>
+              <div class="chartbox"><canvas id="frontierChart"></canvas></div>
+              <p class="hint">Each point on the curve is the lowest-volatility mix for a given expected return, within your weight limits.</p>
+            </article>
+            <article class="card wide">
+              <h3>Historical growth of 1 (hypothetical, rebalanced)</h3>
+              <div class="chartbox"><canvas id="growthChart"></canvas></div>
+            </article>
+          </div>
+        </div>
+
+        <!-- Diversification: correlations and the crash-regime diagnostic -->
+        <div class="result-pane" data-rpane="diversification" hidden>
+          <div class="cards">
+            <article class="card wide">
+              <h3>Correlation</h3>
+              <div class="scroll"><table class="heat" id="corr"></table></div>
+            </article>
+            <article class="card wide" id="regimeCard">
+              <h3>Does diversification hold up in a downturn?</h3>
+              <div id="regimeStats" class="regime-stats"></div>
+              <div class="chartbox"><canvas id="regimeChart"></canvas></div>
+              <div class="regime-heats">
+                <div>
+                  <h4>Normal periods</h4>
+                  <div class="scroll"><table class="heat" id="corrNormal"></table></div>
+                </div>
+                <div>
+                  <h4>Worst drawdowns</h4>
+                  <div class="scroll"><table class="heat" id="corrStress"></table></div>
+                </div>
+              </div>
+              <p class="hint" id="regimeHint"></p>
+            </article>
+          </div>
+        </div>
+
+        <!-- Stress tests: named historical crashes -->
+        <div class="result-pane" data-rpane="stress" hidden>
+          <div class="cards">
+            <article class="card wide" id="stressCard">
+              <h3>Named historical stress tests — 2008 · 2020 · 2022</h3>
+              <p class="hint" id="stressIntro"></p>
+              <div id="stressEpisodes"></div>
+            </article>
+          </div>
         </div>
 
         <p class="assumptions">

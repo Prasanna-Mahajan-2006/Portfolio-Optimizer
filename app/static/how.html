@@ -3,13 +3,13 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>How it works — Portfolio Optimizer</title>
-  <meta name="description" content="A plain-English guide to how the Portfolio Optimizer turns your price data into a suggested mix, and what each result means." />
-  <link rel="stylesheet" href="/styles.css?v=0.3.0" />
+  <title>How it works — WeightWise</title>
+  <meta name="description" content="A plain-English guide to how WeightWise turns your price data into a suggested mix, and what each result means." />
+  <link rel="stylesheet" href="/styles.css?v=0.5.1" />
 </head>
 <body class="landing">
   <header class="topbar">
-    <div class="brand"><a href="/" style="color:inherit;text-decoration:none">Portfolio Optimizer</a> <span class="tag">Educational tool</span></div>
+    <div class="brand"><a href="/" style="color:inherit;text-decoration:none">WeightWise</a> <span class="tag">Educational tool</span></div>
     <div class="navwrap">
       <nav class="seg" aria-label="Pages">
         <a href="/" class="seg-btn">Home</a>
@@ -84,7 +84,46 @@
       <div><dt>Value-at-Risk (VaR / CVaR)</dt><dd>A sense of a bad day — roughly how much you might be down on an unusually poor day.</dd></div>
       <div><dt>Efficient frontier</dt><dd>A menu of the best possible mixes: for each level of risk, the highest return you could have got. Your portfolio is plotted on it.</dd></div>
       <div><dt>Correlation</dt><dd>Whether two holdings tend to move together. Low or opposite movers are what give real diversification.</dd></div>
+      <div><dt>Correlation in a downturn</dt><dd>The catch with diversification: in a crash, things that normally drift apart often fall together, so correlations climb toward 1 exactly when you most need the cushion. The tool shows this two ways — a line of average correlation over time next to your drawdowns, and a side-by-side "normal periods vs worst drawdowns" comparison.</dd></div>
+      <div><dt>Named historical stress tests</dt><dd>Instead of only a simulation, a replay of three real crashes — 2008, March 2020 and 2022 — showing the worst drop and worst single day from actual history. Shows the market (NIFTY 50) by default, and your optimized mix too once its stocks' history is loaded.</dd></div>
     </dl>
+  </section>
+
+  <!-- SIGNATURE FEATURE: correlation regime -->
+  <section class="section">
+    <h2 class="section-title">A closer look: does your safety net hold in a crash?</h2>
+    <p class="how-lead">Spreading your money out only protects you if your holdings don't all drop at once. The
+      catch — and it's a big one — is that in a real crash they often <i>do</i>: things that normally drift apart
+      get dragged down together. <b>WeightWise</b> is one of the few tools that shows you this head-on, instead of
+      burying it in a single all-time average.</p>
+    <div class="how-grid">
+      <div class="how-card"><b>Togetherness over time</b>
+        <p>A line that tracks how tightly your holdings have moved together through the years, with your portfolio's
+          worst dips drawn right beside it — so you can see the togetherness climb exactly when markets were falling.</p></div>
+      <div class="how-card"><b>Calm vs. crisis, side by side</b>
+        <p>Two pictures next to each other: how your holdings related in normal times versus during the deepest
+          slumps. If the "crisis" side is much redder, your diversification was quietly thinning out just when you
+          needed it most.</p></div>
+    </div>
+    <p class="fineprint">It's an honest stress-test of the old "don't put all your eggs in one basket" idea — a
+      reminder that the basket can wobble all at once. Descriptive and based on your own price history only; never a forecast.</p>
+  </section>
+
+  <!-- FEATURE: named historical stress tests -->
+  <section class="section alt">
+    <h2 class="section-title">See it in 2008, 2020 and 2022 — for real</h2>
+    <p class="how-lead">Simulations imagine crashes. <b>WeightWise</b> can also show you real ones: how the market
+      actually fell in the <b>2008 crisis</b>, the <b>March 2020 COVID crash</b>, and the <b>2022 downturn</b> —
+      the worst drop and the worst single day, drawn from real NSE history rather than a model.</p>
+    <div class="how-grid">
+      <div class="how-card"><b>Real episodes, not guesses</b>
+        <p>Each named crash is replayed from actual price history for that exact window — you see the true depth of
+          the fall, not an average or a random draw.</p></div>
+      <div class="how-card"><b>Your mix, when you add it</b>
+        <p>Out of the box it shows the market (NIFTY 50). Add your own stocks' history once and it also shows how
+          your optimized mix would have ridden through each crash, against a plain equal split.</p></div>
+    </div>
+    <p class="fineprint">Historical and hypothetical — a real crash from the past is context, not a prediction of the next one.</p>
   </section>
 
   <!-- LIMITS -->

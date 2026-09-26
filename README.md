@@ -1,4 +1,4 @@
-# Portfolio Optimizer
+# WeightWise
 
 > **In one sentence:** an educational web tool that takes a price history *you* provide and shows how
 > the classic portfolio-maths techniques (the ones taught in finance courses and used by institutions)
@@ -85,8 +85,8 @@ Use adjusted close prices. Any frequency works (daily / weekly / monthly is auto
 One Docker image serves both the API and the website:
 
 ```bash
-docker build -t portfolio-optimizer .
-docker run -p 8000:8000 portfolio-optimizer
+docker build -t weightwise .
+docker run -p 8000:8000 weightwise
 ```
 
 Runs as-is on Render, Railway, Fly.io, or Google Cloud Run (they all inject `$PORT`). Health check: `/api/health`.

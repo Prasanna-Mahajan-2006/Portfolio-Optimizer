@@ -63,11 +63,22 @@ procedure, and a grievance officer contact (DPDP).
   a broker API used within its terms, or global vendors (e.g. Polygon, Twelve Data, EOD Historical Data, Tiingo).
   Check that the licence permits **display to the public** and derived calculations.
 - User-uploaded CSVs: users are responsible for their rights to the data (stated in `/legal`).
+- **Named historical stress tests (reference library).** The 2008 / March 2020 / 2022 replays read local
+  NSE Security-wise prices and NIFTY 50 index history from a **gitignored** `app/reference/` folder — this data
+  is **never committed and never redistributed in the repo**. Displaying it to the public is the same licensing
+  question as any market data (this section): personal/local use of NSE/niftyindices downloads is generally fine,
+  but public display likely needs a licence. Because of this the feature is **OFF by default** — a bare deployment
+  serves nothing. It is enabled only by an explicit, local opt-in (`ENABLE_STRESS_REFERENCE=1`, or the gitignored
+  marker file `app/reference/.enabled`), and the server prints a startup notice stating whether it is enabled.
+  **Before any public deployment: leave it disabled unless data-display licensing is confirmed.**
 
 ## 5. Pre-launch checklist
 - [ ] Lawyer review of `/legal` and product copy (India + each target market)
 - [ ] Fill operator name, contact, grievance officer, governing law in `app/static/legal.html`
 - [ ] Licensed data source in place before enabling the Tickers tab publicly
+- [ ] **Named stress tests: decide per deployment.** Off by default; only enable (`ENABLE_STRESS_REFERENCE=1`
+      or `app/reference/.enabled`) where you have the right to display NSE/Nifty data publicly. Confirm the
+      startup log shows the intended state.
 - [ ] Hosting region/log retention configured; privacy notice matches reality
 - [ ] No marketing that claims returns or "best portfolio"
 - [ ] Bump `DISCLAIMER_VERSION` in `app/main.py` whenever terms change (forces re-acknowledgement)
