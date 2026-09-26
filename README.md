@@ -35,11 +35,35 @@ You bring the data — the tool never fetches live prices. Four ways to feed it 
 ## What you get back
 
 - **Objectives:** max Sharpe · min volatility · risk parity · equal weight (a simple 1/N baseline to compare against)
-- **Outputs:** optimised weights & each asset's risk contribution, expected return / volatility / Sharpe,
-  historical CAGR, max drawdown, VaR/CVaR, the efficient frontier, a growth chart vs the equal-weight baseline,
-  a correlation heatmap, and a one-click CSV export (with the disclaimer attached).
+- **Results are grouped into three tabs** so you're not scrolling forever:
+  - **Primary analysis** — optimised weights & each asset's risk contribution, expected return / volatility /
+    Sharpe, historical CAGR, max drawdown, VaR/CVaR, the efficient frontier, and a growth chart vs equal weight.
+  - **Diversification** — a correlation heatmap plus a *correlation-regime diagnostic* (rolling average
+    correlation with drawdowns, and a normal-vs-crisis comparison — because correlations spike in a crash).
+  - **Stress tests** — see below (optional, local).
+- One-click **CSV export** with the disclaimer attached.
 
 New to any of these terms? The [`/how`](app/static/how.html) page explains each one in plain language.
+
+## Named historical stress tests (optional — local data, off by default)
+
+The **Stress tests** tab replays your optimised weights through three real crashes — the **2008 GFC**, the
+**March 2020 COVID crash**, and the **2022 drawdown** — showing the actual drawdown depth, worst single day and
+price path, versus an equal-weight split and the **NIFTY 50** index.
+
+These plots are driven by a **local reference library** of real NSE / Nifty history that is **not part of this
+repo** — the whole `app/reference/` folder is gitignored (see [app/reference/README.md](app/reference/README.md)).
+So on a plain clone or deployment the Stress tests tab shows a "set up reference data" hint and **no charts**. The
+market (Nifty) and per-stock plots appear only when **both** of these are true:
+
+1. **the reference data exists locally** — `app/reference/nifty/` (NIFTY 50 index history) and, for the
+   per-stock replay of *your* mix, `app/reference/stocks/` (Security-wise files for those stocks); and
+2. **the feature is explicitly enabled** — set the env var `ENABLE_STRESS_REFERENCE=1`, or create the local
+   marker file `app/reference/.enabled`.
+
+It is **off by default** so a deployment never serves that data unintentionally, and the server prints its state
+(ENABLED / DISABLED) on startup. Displaying exchange data publicly is a licensing question — keep it disabled on
+any public site unless that's cleared (see [docs/COMPLIANCE.md](docs/COMPLIANCE.md) §4).
 
 ## Run it locally (Windows PowerShell)
 
@@ -109,5 +133,3 @@ tests/             pytest suite
 
 - **Product plan & roadmap:** [docs/PLAN.md](docs/PLAN.md)
 - **Legal / regulatory design** (SEBI, SEC, MiFID, DPDP, GDPR): [docs/COMPLIANCE.md](docs/COMPLIANCE.md)
-</content>
-</invoke>
