@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>How it works — Portfolio Optimizer</title>
+  <meta name="description" content="A plain-English guide to how the Portfolio Optimizer turns your price data into a suggested mix, and what each result means." />
+  <link rel="stylesheet" href="/styles.css?v=0.3.0" />
+</head>
+<body class="landing">
+  <header class="topbar">
+    <div class="brand"><a href="/" style="color:inherit;text-decoration:none">Portfolio Optimizer</a> <span class="tag">Educational tool</span></div>
+    <div class="navwrap">
+      <nav class="seg" aria-label="Pages">
+        <a href="/" class="seg-btn">Home</a>
+        <a href="/how" class="seg-btn active" aria-current="page">How it works</a>
+      </nav>
+      <a class="nav-legal" href="/legal">Disclaimer</a>
+    </div>
+  </header>
+
+  <section class="hero">
+    <div class="hero-inner">
+      <h1 class="grad">How it works</h1>
+      <p class="lead">A plain-English guide — no finance degree needed. Here's what the tool does with your data,
+        and what every number on the results screen actually means.</p>
+    </div>
+  </section>
+
+  <!-- THE IDEA -->
+  <section class="section">
+    <h2 class="section-title">The idea in one line</h2>
+    <p class="how-lead">You give the tool a handful of investments and their past prices. It works out
+      <b>how to split money among them</b> so you get the most steadiness for the growth you're after — the old
+      "don't put all your eggs in one basket," done with maths instead of a hunch.</p>
+    <div class="how-analogy">
+      <div><span class="emoji">🧺</span><b>One basket</b><span>All your money in a single stock — one bad day hurts a lot.</span></div>
+      <div><span class="emoji">🧺🧺🧺</span><b>Spread out</b><span>Money across several holdings that don't all move together.</span></div>
+      <div><span class="emoji">⚖️</span><b>Balanced well</b><span>The tool tunes the exact amounts, not just "a bit of each."</span></div>
+    </div>
+  </section>
+
+  <!-- 3 STEPS -->
+  <section class="section alt">
+    <h2 class="section-title">Using it — three steps</h2>
+    <ol class="steps how-steps">
+      <li><span class="num">1</span><h3>Bring price history</h3>
+        <p>Pick the stocks or funds you care about and get their past daily prices. You can download them from NSE
+          (links on the home page), try the built-in <b>Demo</b> data, or upload your own CSV. The tool never
+          trades or picks stocks for you — the choice of what to include is always yours.</p></li>
+      <li><span class="num">2</span><h3>Pick a goal</h3>
+        <p>Choose what "good" means to you — steadiest ride, most growth for the risk, or an even split. That's it;
+          the tool does the number-crunching.</p></li>
+      <li><span class="num">3</span><h3>Read the results</h3>
+        <p>You get a suggested split, a risk breakdown, and charts — all clearly labelled, and always compared
+          against a simple "equal amounts" version so you can see if the effort paid off.</p></li>
+    </ol>
+  </section>
+
+  <!-- GOALS -->
+  <section class="section">
+    <h2 class="section-title">The goals, in plain English</h2>
+    <div class="how-grid">
+      <div class="how-card"><b>Best risk-adjusted return</b>
+        <p>The most growth for each unit of bumpiness you take on. A sensible all-rounder starting point.</p></div>
+      <div class="how-card"><b>Lowest volatility</b>
+        <p>The calmest possible ride — smallest ups and downs — even if it gives up some growth.</p></div>
+      <div class="how-card"><b>Balanced risk</b>
+        <p>Every holding chips in the <i>same amount of risk</i>, so no single name quietly dominates.</p></div>
+      <div class="how-card"><b>Equal weight</b>
+        <p>The same amount in everything. Simple, and a fair yardstick to judge the others against.</p></div>
+    </div>
+  </section>
+
+  <!-- READING RESULTS -->
+  <section class="section alt">
+    <h2 class="section-title">Reading your results</h2>
+    <dl class="how-glossary">
+      <div><dt>Allocation (weights)</dt><dd>How much of your money goes into each holding — the tool's main answer.</dd></div>
+      <div><dt>Risk share</dt><dd>How much of the portfolio's total wobble comes from each holding. A small position in a jumpy stock can carry a big risk share.</dd></div>
+      <div><dt>Volatility</dt><dd>How bumpy the ride is — bigger means larger swings up and down.</dd></div>
+      <div><dt>Max drawdown</dt><dd>The worst peak-to-bottom drop over the period — the stomach test.</dd></div>
+      <div><dt>Sharpe ratio</dt><dd>Growth earned per unit of bumpiness. Higher is better; it rewards smooth gains over wild ones.</dd></div>
+      <div><dt>Value-at-Risk (VaR / CVaR)</dt><dd>A sense of a bad day — roughly how much you might be down on an unusually poor day.</dd></div>
+      <div><dt>Efficient frontier</dt><dd>A menu of the best possible mixes: for each level of risk, the highest return you could have got. Your portfolio is plotted on it.</dd></div>
+      <div><dt>Correlation</dt><dd>Whether two holdings tend to move together. Low or opposite movers are what give real diversification.</dd></div>
+    </dl>
+  </section>
+
+  <!-- LIMITS -->
+  <section class="section">
+    <h2 class="section-title">Honest limits</h2>
+    <ul class="how-limits">
+      <li><b>The past isn't the future.</b> Everything is based on history, which is a rough guide at best — not a forecast.</li>
+      <li><b>It doesn't know you.</b> No advice, no view on your goals or situation. It's a calculator, not an adviser.</li>
+      <li><b>Real life has friction.</b> Taxes, fees and trading costs aren't included, so real returns differ.</li>
+      <li><b>Estimates are shaky.</b> Small changes in the data can shift the "best" mix quite a bit — treat it as a starting point for your own thinking.</li>
+    </ul>
+    <div class="how-cta">
+      <a class="btn-primary" href="/tool">Try it now — launch the tool →</a>
+    </div>
+  </section>
+
+  <footer class="compliance">
+    <p><b>Important:</b> Educational software only. Not investment, tax or legal advice, not a recommendation to buy
+      or sell any security, and not a guarantee of future results. Past performance does not indicate future results.
+      Consult an appropriately registered professional before investing. <a href="/legal">Full disclaimer &amp; privacy notice.</a></p>
+  </footer>
+</body>
+</html>

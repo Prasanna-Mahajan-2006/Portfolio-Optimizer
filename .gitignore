@@ -1,0 +1,12 @@
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.env
+
+# Editor / tooling config (local to whoever is working on the repo)
+.claude/
+
+# Local NSE downloads used for parser tests — not redistributed (NSE terms).
+# Tests that need these skip automatically when the folder is absent.
+sample_data/

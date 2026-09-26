@@ -1,0 +1,188 @@
+"""FastAPI app: JSON API + static single-page frontend.
+
+Stateless by design: nothing the user sends is stored or logged beyond the request.
+"""
+
+from __future__ import annotations
+
+from pathlib import Path
+from typing import Literal
+
+import numpy as np
+from fastapi import FastAPI, HTTPException
+from fastapi.responses import FileResponse
+from fastapi.staticfiles import StaticFiles
+from pydantic import BaseModel, Field
+
+from . import data, optimizer
+
+STATIC = Path(__file__).parent / "static"
+DISCLAIMER_VERSION = "2026-09-25"
+MAX_CSV_CHARS = 2_000_000
+MAX_UPLOAD_B64 = 20_000_000  # ~15 MB binary per uploaded file (e.g. a Bhavcopy zip)
+
+app = FastAPI(title="Portfolio Optimizer", version="0.1.0", docs_url="/api/docs")
+
+
+class NseFile(BaseModel):
+    name: str = Field(..., max_length=256)
+    text: str | None = Field(None, max_length=MAX_CSV_CHARS)  # CSV uploads
+    b64: str | None = Field(None, max_length=MAX_UPLOAD_B64)  # binary uploads (.zip)
+
+
+class PrepareRequest(BaseModel):
+    files: list[NseFile] = Field(..., min_length=1, max_length=data.MAX_UPLOAD_FILES)
+    symbols: list[str] = Field(default_factory=list, max_length=data.MAX_ASSETS)
+
+
+class OptimizeRequest(BaseModel):
+    source: Literal["demo", "csv"] = "demo"
+    csv_text: str | None = Field(None, max_length=MAX_CSV_CHARS)
+    years: int = Field(5, ge=1, le=20)
+    objective: Literal["max_sharpe", "min_volatility", "risk_parity", "equal_weight"] = "max_sharpe"
+    risk_free: float = Field(0.065, ge=-0.05, le=0.5, description="Annual, decimal (0.065 = 6.5%)")
+    min_weight: float = Field(0.0, ge=0, le=1)
+    max_weight: float = Field(1.0, ge=0, le=1)
+    shrinkage: bool = True
+
+
+def _load(req: OptimizeRequest):
+    if req.source == "demo":
+        return data.demo_prices(years=min(req.years, 10)), ["Using synthetic demo data (fictional assets)."]
+    if not req.csv_text:
+        raise data.DataError("No CSV content received.")
+    return data.parse_csv(req.csv_text)
+
+
+def _fit_bounds(n: int, min_w: float, max_w: float, warnings: list[str]) -> tuple[float, float]:
+    """Relax weight limits that can't sum to 100% for this many assets, instead of failing."""
+    if min_w > max_w:
+        raise optimizer.OptimizationError("Min weight cannot exceed max weight.")
+    if n * max_w < 1:
+        max_w = 1 / n
+        warnings.append(f"Max weight raised to {max_w:.1%} so {n} assets can sum to 100%.")
+    if n * min_w > 1:
+        min_w = 1 / n
+        warnings.append(f"Min weight lowered to {min_w:.1%} so {n} assets can sum to 100%.")
+    return min_w, max_w
+
+
+def _r(x, nd=6):
+    return round(float(x), nd)
+
+
+@app.get("/api/config")
+def config():
+    return {
+        "max_assets": data.MAX_ASSETS,
+        "disclaimer_version": DISCLAIMER_VERSION,
+    }
+
+
+@app.get("/api/health")
+def health():
+    return {"status": "ok"}
+
+
+@app.post("/api/prepare")
+def prepare(req: PrepareRequest):
+    """Reshape uploaded NSE files (Security-wise archive or CM Bhavcopy) into a combined price CSV."""
+    try:
+        prices, warnings = data.combine_nse_files(
+            [(f.name, f.text, f.b64) for f in req.files], req.symbols, min_rows=2
+        )
+    except data.DataError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    if len(prices) < data.MIN_ROWS:
+        warnings.append(
+            f"Only {len(prices)} trading days combined — add more daily files "
+            f"(about {data.MIN_ROWS}+) before optimising."
+        )
+    return {
+        "csv": prices.to_csv(),
+        "assets": list(prices.columns),
+        "rows": len(prices),
+        "start": prices.index[0].strftime("%Y-%m-%d"),
+        "end": prices.index[-1].strftime("%Y-%m-%d"),
+        "warnings": warnings,
+    }
+
+
+@app.post("/api/optimize")
+def optimize(req: OptimizeRequest):
+    try:
+        prices, warnings = _load(req)
+        min_w, max_w = _fit_bounds(prices.shape[1], req.min_weight, req.max_weight, warnings)
+        inputs = optimizer.estimate_inputs(prices, shrinkage=req.shrinkage)
+        w = optimizer.optimize(inputs, req.objective, req.risk_free, min_w, max_w)
+        frontier = optimizer.efficient_frontier(inputs, min_w, max_w)
+    except (data.DataError, optimizer.OptimizationError) as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+
+    n = len(inputs.assets)
+    stats = optimizer.summarize(inputs, w, req.risk_free)
+    baseline = optimizer.summarize(inputs, np.full(n, 1 / n), req.risk_free)
+    rc = optimizer.risk_contributions(w, inputs.cov)
+    vols = np.sqrt(np.diag(inputs.cov))
+
+    # Thin the growth series so the payload stays small (~300 points).
+    step = max(1, len(stats["growth"]) // 300)
+    dates = [d.strftime("%Y-%m-%d") for d in inputs.returns.index[::step]]
+
+    def metrics(s):
+        return {k: _r(v) for k, v in s.items() if k != "growth"}
+
+    return {
+        "period": {
+            "start": prices.index[0].strftime("%Y-%m-%d"),
+            "end": prices.index[-1].strftime("%Y-%m-%d"),
+            "observations": len(inputs.returns),
+            "periods_per_year": inputs.periods_per_year,
+        },
+        "allocation": [
+            {"asset": a, "weight": _r(w[i]), "risk_contribution": _r(rc[i])}
+            for i, a in sorted(enumerate(inputs.assets), key=lambda t: -w[t[0]])
+        ],
+        "metrics": metrics(stats),
+        "baseline_metrics": metrics(baseline),
+        "assets": [
+            {"asset": a, "expected_return": _r(inputs.mu[i]), "volatility": _r(vols[i])}
+            for i, a in enumerate(inputs.assets)
+        ],
+        "correlation": {
+            "assets": inputs.assets,
+            "matrix": np.round(inputs.returns.corr().to_numpy(), 3).tolist(),
+        },
+        "frontier": [{k: _r(v) for k, v in p.items()} for p in frontier],
+        "growth": {
+            "dates": dates,
+            "portfolio": [_r(v, 4) for v in stats["growth"][::step]],
+            "equal_weight": [_r(v, 4) for v in baseline["growth"][::step]],
+        },
+        "warnings": warnings,
+    }
+
+
+@app.get("/")
+def landing():
+    return FileResponse(STATIC / "landing.html")
+
+
+@app.get("/tool")
+def tool():
+    return FileResponse(STATIC / "index.html")
+
+
+@app.get("/how")
+def how():
+    return FileResponse(STATIC / "how.html")
+
+
+@app.get("/legal")
+def legal():
+    return FileResponse(STATIC / "legal.html")
+
+
+# Serves remaining static assets (styles.css, app.js). Explicit routes above
+# take precedence, so "/" resolves to the landing page, not index.html.
+app.mount("/", StaticFiles(directory=STATIC, html=True), name="static")

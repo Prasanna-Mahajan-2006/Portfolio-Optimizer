@@ -1,0 +1,169 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Portfolio Optimizer</title>
+  <meta name="description" content="Educational mean-variance portfolio analysis on historical data." />
+  <link rel="stylesheet" href="/styles.css?v=0.3.0" />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js" defer></script>
+  <script src="/app.js?v=0.3.0" defer></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand"><a href="/" style="color:inherit;text-decoration:none">Portfolio Optimizer</a> <span class="tag">Educational tool</span></div>
+    <div class="navwrap">
+      <nav class="seg" aria-label="Pages">
+        <a href="/" class="seg-btn">Home</a>
+        <a href="/how" class="seg-btn">How it works</a>
+      </nav>
+      <a class="nav-legal" href="/legal">Disclaimer</a>
+    </div>
+  </header>
+
+  <main class="layout">
+    <!-- ======================= INPUT PANEL ======================= -->
+    <section class="panel inputs" aria-label="Inputs">
+      <h2><span class="step">1</span> Choose data</h2>
+      <div class="tabs" role="tablist">
+        <button role="tab" data-source="demo" aria-selected="true">Demo</button>
+        <button role="tab" data-source="archive" aria-selected="false">Security-wise</button>
+        <button role="tab" data-source="bhavcopy" aria-selected="false">Bhavcopy</button>
+        <button role="tab" data-source="csv" aria-selected="false">CSV</button>
+      </div>
+
+      <div class="tabpane" data-pane="demo">
+        <p class="hint">Six fictional assets (equity, bonds, gold) with synthetic prices. Good for exploring how the tool works.</p>
+      </div>
+
+      <div class="tabpane" data-pane="archive" hidden>
+        <label class="drop" id="archiveDrop">
+          <input type="file" id="archiveFiles" accept=".csv,text/csv" multiple />
+          <span id="archiveDropText">Drop Security-wise CSVs here or <u>browse</u>
+            <br /><small>one file per stock · 2 or more</small></span>
+        </label>
+        <p class="hint">From NSE's <b>Security-wise price archive</b> — one CSV per stock, each already a price history.
+          <a href="/">Where to download.</a></p>
+        <div id="archivePreview" class="nse-preview" hidden></div>
+      </div>
+
+      <div class="tabpane" data-pane="bhavcopy" hidden>
+        <label class="drop" id="bhavDrop">
+          <input type="file" id="bhavFiles" accept=".csv,.zip,text/csv,application/zip" multiple />
+          <span id="bhavDropText">Drop Bhavcopy files or zips here or <u>browse</u>
+            <br /><small>daily files, or a monthly archive · .csv or .zip</small></span>
+        </label>
+        <label class="nse-symbols">Stocks to include
+          <input type="text" id="bhavSymbols" placeholder="e.g. RELIANCE, TCS, INFY" autocomplete="off" />
+        </label>
+        <p class="hint">From NSE's <b>CM Bhavcopy</b> (every stock, per day). Drop several daily files or one monthly
+          archive zip, and list the stocks you want above. <a href="/">Where to download.</a></p>
+        <div id="bhavPreview" class="nse-preview" hidden></div>
+      </div>
+
+      <div class="tabpane" data-pane="csv" hidden>
+        <label class="drop" id="drop">
+          <input type="file" id="csvFile" accept=".csv,text/csv" />
+          <span id="dropText">Drop a CSV here or <u>browse</u></span>
+        </label>
+        <p class="hint">First column = date, one column of (adjusted) closing prices per asset.
+          <a href="#" id="templateLink">Download template</a>. Your file is processed in memory and never stored.
+          Need data? <a href="/">Get NSE prices from the home page.</a></p>
+      </div>
+
+      <h2><span class="step">2</span> Pick an objective</h2>
+      <div class="objectives" id="objectives">
+        <label><input type="radio" name="objective" value="max_sharpe" checked />
+          <b>Best risk-adjusted return</b><small>Maximum Sharpe ratio</small></label>
+        <label><input type="radio" name="objective" value="min_volatility" />
+          <b>Lowest volatility</b><small>Minimum variance</small></label>
+        <label><input type="radio" name="objective" value="risk_parity" />
+          <b>Balanced risk</b><small>Each asset contributes equal risk</small></label>
+        <label><input type="radio" name="objective" value="equal_weight" />
+          <b>Equal weight</b><small>Simple 1/N baseline</small></label>
+      </div>
+
+      <details class="advanced">
+        <summary>Advanced settings</summary>
+        <div class="grid2">
+          <label>Lookback (years)<input type="number" id="years" min="1" max="20" value="5" /></label>
+          <label>Risk-free rate (%/yr)<input type="number" id="riskFree" step="0.1" value="6.5" /></label>
+          <label>Min weight per asset (%)<input type="number" id="minW" min="0" max="100" value="0" /></label>
+          <label>Max weight per asset (%)<input type="number" id="maxW" min="1" max="100" value="40" /></label>
+        </div>
+        <label class="check"><input type="checkbox" id="shrinkage" checked /> Stabilise covariance (Ledoit-Wolf shrinkage)</label>
+        <p class="hint">Risk-free rate: use your local short-term government bill yield. A max-weight cap reduces concentration.</p>
+      </details>
+
+      <button class="primary" id="run">Run analysis <kbd>Ctrl</kbd>+<kbd>Enter</kbd></button>
+      <p class="error" id="error" role="alert" hidden></p>
+    </section>
+
+    <!-- ======================= RESULTS PANEL ======================= -->
+    <section class="panel results" aria-label="Results" aria-live="polite">
+      <div class="empty" id="empty">
+        <h2><span class="step">3</span> Results</h2>
+        <p>Pick your data and objective, then run the analysis. Results appear here.</p>
+      </div>
+
+      <div id="output" hidden>
+        <div class="results-head">
+          <h2><span class="step">3</span> Results</h2>
+          <button class="ghost" id="download">Download CSV</button>
+        </div>
+        <p class="meta" id="period"></p>
+        <ul class="warnings" id="warnings"></ul>
+
+        <div class="kpis" id="kpis"></div>
+
+        <div class="cards">
+          <article class="card">
+            <h3>Allocation</h3>
+            <div class="chartbox short"><canvas id="allocChart"></canvas></div>
+            <table class="table" id="allocTable"></table>
+          </article>
+          <article class="card">
+            <h3>Efficient frontier</h3>
+            <div class="chartbox"><canvas id="frontierChart"></canvas></div>
+            <p class="hint">Each point on the curve is the lowest-volatility mix for a given expected return, within your weight limits.</p>
+          </article>
+          <article class="card wide">
+            <h3>Historical growth of 1 (hypothetical, rebalanced)</h3>
+            <div class="chartbox"><canvas id="growthChart"></canvas></div>
+          </article>
+          <article class="card wide">
+            <h3>Correlation</h3>
+            <div class="scroll"><table class="heat" id="corr"></table></div>
+          </article>
+        </div>
+
+        <p class="assumptions">
+          Assumptions: expected returns are historical averages (noisy and unreliable as forecasts); constant weights
+          rebalanced every period; no taxes, fees, slippage or currency effects. Figures are hypothetical and for education only.
+        </p>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    Educational software. The operator is not a SEBI-registered Investment Adviser or Research Analyst, and is not a
+    registered adviser in any other jurisdiction. Consult a registered professional before investing.
+    <a href="/legal">Full disclaimer &amp; privacy notice</a>
+  </footer>
+
+  <!-- First-visit acknowledgement -->
+  <dialog id="consent">
+    <h2>Before you start</h2>
+    <ul>
+      <li>This tool performs mathematical analysis on historical prices <b>you</b> choose. It does not recommend securities.</li>
+      <li>Outputs are hypothetical, not investment, tax or legal advice, and not a guarantee of future results.</li>
+      <li>We do not ask for personal information and do not store your uploads.</li>
+    </ul>
+    <label class="check"><input type="checkbox" id="consentBox" /> I understand and want to continue</label>
+    <div class="dialog-actions">
+      <a href="/legal" class="ghost">Read full terms</a>
+      <button class="primary" id="consentBtn" disabled>Continue</button>
+    </div>
+  </dialog>
+</body>
+</html>

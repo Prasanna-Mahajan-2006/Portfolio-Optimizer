@@ -1,0 +1,395 @@
+"use strict";
+
+const $ = (sel) => document.querySelector(sel);
+const $$ = (sel) => [...document.querySelectorAll(sel)];
+const pct = (x, d = 1) => `${(x * 100).toFixed(d)}%`;
+const store = {
+  get(k) { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } },
+  set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* storage blocked */ } },
+};
+
+const state = { source: "demo", csvText: null, csvName: null, config: null, last: null };
+
+// The two NSE tabs. Each keeps its own selected files and prepared CSV so switching
+// tabs never mixes data. Only the bhavcopy tab has a symbols field.
+const NSE = {
+  archive: {
+    input: "#archiveFiles", drop: "#archiveDrop", text: "#archiveDropText", preview: "#archivePreview",
+    symbols: null, files: [], csv: null,
+    reset: 'Drop Security-wise CSVs here or <u>browse</u><br><small>one file per stock · 2 or more</small>',
+    empty: "Add your Security-wise files first (2 or more).",
+  },
+  bhavcopy: {
+    input: "#bhavFiles", drop: "#bhavDrop", text: "#bhavDropText", preview: "#bhavPreview",
+    symbols: "#bhavSymbols", files: [], csv: null,
+    reset: 'Drop Bhavcopy files or zips here or <u>browse</u><br><small>daily files, or a monthly archive · .csv or .zip</small>',
+    empty: "Add Bhavcopy files and list the stocks you want first.",
+  },
+};
+const charts = {};
+
+// ------------------------------------------------------------------ setup
+
+async function init() {
+  state.config = await fetch("/api/config").then((r) => r.json()).catch(() => ({}));
+
+  // First-visit acknowledgement, re-shown when the disclaimer version changes.
+  if (store.get("ack") !== state.config.disclaimer_version) {
+    const dlg = $("#consent");
+    dlg.addEventListener("cancel", (e) => e.preventDefault());
+    $("#consentBox").onchange = (e) => ($("#consentBtn").disabled = !e.target.checked);
+    $("#consentBtn").onclick = () => { store.set("ack", state.config.disclaimer_version); dlg.close(); };
+    dlg.showModal();
+  }
+
+  $$(".tabs button").forEach((b) => (b.onclick = () => selectSource(b.dataset.source)));
+  setupUpload();
+  setupNseTab("archive");
+  setupNseTab("bhavcopy");
+  restoreSettings();
+  $("#templateLink").onclick = (e) => { e.preventDefault(); downloadTemplate(); };
+  $("#run").onclick = run;
+  $("#download").onclick = downloadResults;
+  document.addEventListener("keydown", (e) => {
+    if ((e.ctrlKey || e.metaKey) && e.key === "Enter" && !$("#consent").open) run();
+  });
+}
+
+function selectSource(src) {
+  state.source = src;
+  $$(".tabs button").forEach((b) => b.setAttribute("aria-selected", b.dataset.source === src));
+  $$(".tabpane").forEach((p) => (p.hidden = p.dataset.pane !== src));
+}
+
+function setupUpload() {
+  const drop = $("#drop");
+  const read = (file) => {
+    if (!file) return;
+    if (file.size > 2_000_000) return showError("File is larger than 2 MB.");
+    const reader = new FileReader();
+    reader.onload = () => {
+      state.csvText = reader.result;
+      state.csvName = file.name;
+      $("#dropText").textContent = `✓ ${file.name} loaded — click to replace`;
+      showError(null);
+    };
+    reader.readAsText(file);
+  };
+  $("#csvFile").onchange = (e) => read(e.target.files[0]);
+  drop.ondragover = (e) => { e.preventDefault(); drop.classList.add("over"); };
+  drop.ondragleave = () => drop.classList.remove("over");
+  drop.ondrop = (e) => { e.preventDefault(); drop.classList.remove("over"); read(e.dataTransfer.files[0]); };
+}
+
+// NSE files (Security-wise archive CSVs, or CM Bhavcopy CSVs/zips): the server
+// combines them into the tool's price table (stored as csv_text for /api/optimize).
+// Zip files are sent as base64; Bhavcopy also needs the list of symbols.
+function readNseFile(f) {
+  const isZip = /\.zip$/i.test(f.name) || f.type === "application/zip";
+  return new Promise((res, rej) => {
+    const r = new FileReader();
+    r.onerror = rej;
+    r.onload = () => (isZip
+      ? res({ name: f.name, b64: String(r.result).split(",")[1] })
+      : res({ name: f.name, text: r.result }));
+    isZip ? r.readAsDataURL(f) : r.readAsText(f);
+  });
+}
+
+async function combineNse(kind) {
+  const cfg = NSE[kind];
+  if (!cfg.files.length) return;
+  const symbols = cfg.symbols ? $(cfg.symbols).value.split(/[\s,;]+/).filter(Boolean) : [];
+  $(cfg.text).textContent = `Combining ${cfg.files.length} file${cfg.files.length > 1 ? "s" : ""}…`;
+  showError(null);
+  try {
+    const payload = { files: await Promise.all(cfg.files.map(readNseFile)), symbols };
+    const res = await fetch("/api/prepare", {
+      method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload),
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(formatError(data.detail));
+    cfg.csv = data.csv;
+    renderNsePreview(cfg, data);
+  } catch (e) {
+    cfg.csv = null;
+    $(cfg.preview).hidden = true;
+    $(cfg.text).innerHTML = `✓ ${cfg.files.length} file(s) selected — click to replace`;
+    showError(e.message || "Could not combine those files.");
+  }
+}
+
+function setupNseTab(kind) {
+  const cfg = NSE[kind];
+  const drop = $(cfg.drop);
+  const take = (fileList) => {
+    const files = [...fileList].filter((f) => f.size <= 15_000_000);
+    if (!files.length) return showError("No usable files (each must be under 15 MB).");
+    cfg.files = files;
+    combineNse(kind);
+  };
+  $(cfg.input).onchange = (e) => take(e.target.files);
+  drop.ondragover = (e) => { e.preventDefault(); drop.classList.add("over"); };
+  drop.ondragleave = () => drop.classList.remove("over");
+  drop.ondrop = (e) => { e.preventDefault(); drop.classList.remove("over"); take(e.dataTransfer.files); };
+
+  if (cfg.symbols) {  // re-combine when the Bhavcopy symbol list changes (debounced)
+    let t;
+    $(cfg.symbols).oninput = () => { clearTimeout(t); t = setTimeout(() => combineNse(kind), 500); };
+  }
+}
+
+function renderNsePreview(cfg, d) {
+  $(cfg.text).innerHTML = `✓ ${d.assets.length} stocks combined — click to replace`;
+  const warn = d.warnings.length ? `<p class="hint">${d.warnings.map(esc).join(" ")}</p>` : "";
+  const el = $(cfg.preview);
+  el.innerHTML = `
+    <div class="nse-ok">✓ Ready: <b>${d.assets.map(esc).join(", ")}</b></div>
+    <div class="nse-meta">${d.rows} trading days · ${d.start} → ${d.end}</div>
+    ${warn}
+    <button class="ghost" data-dl>Download combined CSV</button>`;
+  el.hidden = false;
+  el.querySelector("[data-dl]").onclick = () => downloadFile("nse-combined-prices.csv", cfg.csv);
+}
+
+// Settings (never data) are remembered locally for convenience.
+const SETTING_IDS = ["years", "riskFree", "minW", "maxW"];
+function restoreSettings() {
+  const s = store.get("settings") || {};
+  SETTING_IDS.forEach((id) => { if (s[id] != null) $("#" + id).value = s[id]; });
+  if (s.shrinkage != null) $("#shrinkage").checked = s.shrinkage;
+  if (s.objective) { const r = $(`input[name=objective][value=${s.objective}]`); if (r) r.checked = true; }
+}
+function saveSettings() {
+  const s = Object.fromEntries(SETTING_IDS.map((id) => [id, $("#" + id).value]));
+  s.shrinkage = $("#shrinkage").checked;
+  s.objective = $("input[name=objective]:checked").value;
+  store.set("settings", s);
+}
+
+// ------------------------------------------------------------------ run
+
+function buildRequest() {
+  const body = {
+    source: state.source,
+    years: Number($("#years").value) || 5,
+    objective: $("input[name=objective]:checked").value,
+    risk_free: Number($("#riskFree").value) / 100,
+    min_weight: Number($("#minW").value) / 100,
+    max_weight: Number($("#maxW").value) / 100,
+    shrinkage: $("#shrinkage").checked,
+  };
+  if (state.source === "csv") {
+    if (!state.csvText) throw new Error("Upload a CSV file first.");
+    body.csv_text = state.csvText;
+  }
+  if (state.source === "archive" || state.source === "bhavcopy") {
+    const cfg = NSE[state.source];
+    if (!cfg.csv) throw new Error(cfg.empty);
+    body.source = "csv"; // the combined table is just a CSV to the optimizer
+    body.csv_text = cfg.csv;
+  }
+  return body;
+}
+
+async function run() {
+  const btn = $("#run");
+  if (btn.disabled) return;
+  let body;
+  try { body = buildRequest(); } catch (e) { return showError(e.message); }
+
+  saveSettings();
+  showError(null);
+  btn.disabled = true;
+  btn.firstChild.textContent = "Running… ";
+  try {
+    const res = await fetch("/api/optimize", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(formatError(data.detail));
+    state.last = { request: body, data };
+    render(data, body);
+  } catch (e) {
+    showError(e.message || "Something went wrong.");
+  } finally {
+    btn.disabled = false;
+    btn.firstChild.textContent = "Run analysis ";
+  }
+}
+
+function formatError(detail) {
+  if (Array.isArray(detail)) return detail.map((d) => `${d.loc?.slice(-1)[0]}: ${d.msg}`).join("; ");
+  return detail || "Request failed.";
+}
+
+function showError(msg) {
+  const el = $("#error");
+  el.hidden = !msg;
+  el.textContent = msg || "";
+}
+
+// ------------------------------------------------------------------ render
+
+const OBJ_LABEL = {
+  max_sharpe: "Best risk-adjusted return", min_volatility: "Lowest volatility",
+  risk_parity: "Balanced risk", equal_weight: "Equal weight",
+};
+
+function render(d, req) {
+  $("#empty").hidden = true;
+  $("#output").hidden = false;
+  $("#period").textContent =
+    `${OBJ_LABEL[req.objective]} · ${d.period.start} → ${d.period.end} · ${d.period.observations} return observations`;
+  $("#warnings").innerHTML = d.warnings.map((w) => `<li>${esc(w)}</li>`).join("");
+
+  renderKpis(d.metrics, d.baseline_metrics, req.objective === "equal_weight");
+  renderAllocation(d.allocation);
+  renderFrontier(d);
+  renderGrowth(d.growth);
+  renderCorrelation(d.correlation);
+  if (window.innerWidth < 900) $("#output").scrollIntoView({ behavior: "smooth" });
+}
+
+function renderKpis(m, b, isBaseline) {
+  // higherIsBetter drives the colour of the comparison vs equal weight.
+  const items = [
+    ["Expected return (hist. avg)", "expected_return", true],
+    ["Volatility (annual)", "volatility", false],
+    ["Sharpe ratio", "sharpe", true, (x) => x.toFixed(2)],
+    ["Historical CAGR", "cagr", true],
+    ["Max drawdown", "max_drawdown", true],
+    ["1-period VaR 95%", "var_95", false, (x) => pct(x, 2)],
+  ];
+  $("#kpis").innerHTML = items.map(([label, key, higher, fmt = pct]) => {
+    const diff = m[key] - b[key];
+    const better = higher ? diff > 1e-9 : diff < -1e-9;
+    const worse = higher ? diff < -1e-9 : diff > 1e-9;
+    const cls = better ? "up" : worse ? "down" : "";
+    const word = diff > 1e-9 ? "higher" : diff < -1e-9 ? "lower" : "same";
+    const delta = isBaseline ? "" :
+      `<div class="delta"><span class="${cls}">${word}</span> than equal weight (${fmt(b[key])})</div>`;
+    return `<div class="kpi"><div class="label">${label}</div><div class="value">${fmt(m[key])}</div>${delta}</div>`;
+  }).join("");
+}
+
+function palette(n) {
+  return Array.from({ length: n }, (_, i) => `hsl(${(220 + i * 137.5) % 360} 62% 55%)`);
+}
+
+function themeColors() {
+  const cs = getComputedStyle(document.documentElement);
+  return { text: cs.getPropertyValue("--muted").trim(), grid: cs.getPropertyValue("--border").trim(),
+    accent: cs.getPropertyValue("--accent").trim() };
+}
+
+function makeChart(id, config) {
+  charts[id]?.destroy();
+  const t = themeColors();
+  Chart.defaults.color = t.text;
+  Chart.defaults.borderColor = t.grid;
+  charts[id] = new Chart($("#" + id), config);
+}
+
+function renderAllocation(alloc) {
+  const shown = alloc.filter((a) => a.weight > 0.0005);
+  makeChart("allocChart", {
+    type: "doughnut",
+    data: { labels: shown.map((a) => a.asset),
+      datasets: [{ data: shown.map((a) => a.weight * 100), backgroundColor: palette(shown.length), borderWidth: 0 }] },
+    options: { maintainAspectRatio: false, cutout: "60%",
+      plugins: { legend: { position: "right", labels: { boxWidth: 10 } },
+        tooltip: { callbacks: { label: (c) => `${c.label}: ${c.raw.toFixed(1)}%` } } } },
+  });
+  $("#allocTable").innerHTML =
+    `<tr><th>Asset</th><th>Weight</th><th title="Share of total portfolio variance">Risk share</th></tr>` +
+    alloc.map((a) => `<tr><td>${esc(a.asset)}</td>
+      <td><span class="bar" style="width:${Math.round(a.weight * 60)}px"></span>${pct(a.weight)}</td>
+      <td>${pct(a.risk_contribution)}</td></tr>`).join("");
+}
+
+function renderFrontier(d) {
+  const t = themeColors();
+  const pt = (r, v) => ({ x: v * 100, y: r * 100 });
+  makeChart("frontierChart", {
+    type: "scatter",
+    data: { datasets: [
+      { label: "Efficient frontier", data: d.frontier.map((p) => pt(p.return, p.volatility)),
+        showLine: true, borderColor: t.accent, backgroundColor: t.accent, pointRadius: 0, borderWidth: 2 },
+      { label: "Individual assets", data: d.assets.map((a) => ({ ...pt(a.expected_return, a.volatility), name: a.asset })),
+        backgroundColor: t.text, pointRadius: 4 },
+      { label: "Equal weight", data: [pt(d.baseline_metrics.expected_return, d.baseline_metrics.volatility)],
+        backgroundColor: "#e0a100", pointRadius: 6, pointStyle: "rectRot" },
+      { label: "Your portfolio", data: [pt(d.metrics.expected_return, d.metrics.volatility)],
+        backgroundColor: "#e5484d", pointRadius: 8, pointStyle: "star", borderColor: "#e5484d", borderWidth: 2 },
+    ] },
+    options: { maintainAspectRatio: false,
+      scales: { x: { title: { display: true, text: "Volatility (%/yr)" } },
+                y: { title: { display: true, text: "Expected return (%/yr)" } } },
+      plugins: { legend: { labels: { boxWidth: 10 } }, tooltip: { callbacks: {
+        label: (c) => `${c.raw.name || c.dataset.label}: return ${c.raw.y.toFixed(1)}%, vol ${c.raw.x.toFixed(1)}%` } } } },
+  });
+}
+
+function renderGrowth(g) {
+  const t = themeColors();
+  makeChart("growthChart", {
+    type: "line",
+    data: { labels: g.dates, datasets: [
+      { label: "Selected portfolio", data: g.portfolio, borderColor: t.accent, pointRadius: 0, borderWidth: 2 },
+      { label: "Equal weight", data: g.equal_weight, borderColor: "#e0a100", pointRadius: 0, borderWidth: 1.5 },
+    ] },
+    options: { maintainAspectRatio: false, interaction: { mode: "index", intersect: false },
+      scales: { x: { ticks: { maxTicksLimit: 8 } } }, plugins: { legend: { labels: { boxWidth: 10 } } } },
+  });
+}
+
+function renderCorrelation(c) {
+  const cell = (v) => {
+    const a = Math.abs(v) * 0.75;
+    const bg = v >= 0 ? `rgb(229 72 77 / ${a})` : `rgb(36 86 214 / ${a})`;
+    return `<td style="background:${bg}">${v.toFixed(2)}</td>`;
+  };
+  $("#corr").innerHTML = `<tr><th></th>${c.assets.map((a) => `<th>${esc(a)}</th>`).join("")}</tr>` +
+    c.matrix.map((row, i) => `<tr><th>${esc(c.assets[i])}</th>${row.map(cell).join("")}</tr>`).join("");
+}
+
+// ------------------------------------------------------------------ downloads
+
+function downloadFile(name, text) {
+  const url = URL.createObjectURL(new Blob([text], { type: "text/csv" }));
+  const a = Object.assign(document.createElement("a"), { href: url, download: name });
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
+function downloadResults() {
+  if (!state.last) return;
+  const { data: d, request: r } = state.last;
+  const lines = [
+    "# Portfolio Optimizer - hypothetical output for educational use only. Not investment advice.",
+    `# Objective: ${OBJ_LABEL[r.objective]}; period ${d.period.start} to ${d.period.end}; risk-free ${pct(r.risk_free, 2)}`,
+    "asset,weight,risk_contribution",
+    ...d.allocation.map((a) => `${csvCell(a.asset)},${a.weight},${a.risk_contribution}`),
+    "",
+    "metric,portfolio,equal_weight",
+    ...Object.keys(d.metrics).map((k) => `${k},${d.metrics[k]},${d.baseline_metrics[k]}`),
+  ];
+  downloadFile("portfolio-analysis.csv", lines.join("\n"));
+}
+
+function downloadTemplate() {
+  downloadFile("price-template.csv",
+    "date,ASSET_A,ASSET_B,ASSET_C\n2024-01-01,100,50,20\n2024-01-02,101.2,49.8,20.1\n2024-01-03,100.7,50.3,20.4\n");
+}
+
+// Quote CSV cells and neutralise spreadsheet formula injection (=, +, -, @).
+const csvCell = (s) => {
+  s = /^[=+\-@]/.test(s) ? "'" + s : s;
+  return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+};
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+
+init();

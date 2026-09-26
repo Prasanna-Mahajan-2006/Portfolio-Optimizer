@@ -1,0 +1,159 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Portfolio Optimizer — Educational tool</title>
+  <meta name="description" content="See how classic portfolio maths would have allocated the assets you choose, using price history you download yourself. Educational, visual, and free." />
+  <link rel="stylesheet" href="/styles.css?v=0.3.0" />
+</head>
+<body class="landing">
+  <header class="topbar">
+    <div class="brand">Portfolio Optimizer <span class="tag">Educational tool</span></div>
+    <div class="navwrap">
+      <nav class="seg" aria-label="Pages">
+        <a href="/" class="seg-btn active" aria-current="page">Home</a>
+        <a href="/how" class="seg-btn">How it works</a>
+      </nav>
+      <a class="nav-legal" href="/legal">Disclaimer</a>
+    </div>
+  </header>
+
+  <!-- ============================ HERO ============================ -->
+  <section class="hero">
+    <div class="hero-inner">
+      <h1>Build a smarter-looking portfolio,<br /><span class="grad">with your own data.</span></h1>
+      <p class="lead">
+        Portfolio Optimizer applies the classic maths behind modern portfolio theory — the same techniques
+        institutions use — to a price history <b>you</b> choose. See optimised weights, risk breakdowns, an
+        efficient frontier and drawdowns in seconds. No sign-up, nothing stored.
+      </p>
+      <div class="hero-cta">
+        <a class="btn-primary" href="/tool">Launch the optimizer →</a>
+        <a class="btn-ghost" href="/how">See how it works</a>
+      </div>
+    </div>
+  </section>
+
+  <!-- ======================= HOW IT OPERATES ======================= -->
+  <section class="section" id="how">
+    <h2 class="section-title">How it operates</h2>
+    <ol class="steps">
+      <li>
+        <span class="num">1</span>
+        <h3>Get your price data</h3>
+        <p>Download historical prices for the stocks or ETFs you care about, straight from NSE. Two official sources are linked below.</p>
+      </li>
+      <li>
+        <span class="num">2</span>
+        <h3>Upload a simple CSV</h3>
+        <p>One date column, then one column of closing prices per asset. A ready-made template is in the tool.</p>
+      </li>
+      <li>
+        <span class="num">3</span>
+        <h3>Pick a goal</h3>
+        <p>Best risk-adjusted return, lowest volatility, balanced risk, or a plain equal-weight baseline to compare against.</p>
+      </li>
+      <li>
+        <span class="num">4</span>
+        <h3>Read the analysis</h3>
+        <p>Optimised weights, each asset's risk contribution, the efficient frontier, correlations, drawdowns and growth vs the baseline.</p>
+      </li>
+    </ol>
+  </section>
+
+  <!-- ======================= WHAT YOU GET ======================= -->
+  <section class="section alt">
+    <h2 class="section-title">What the tool shows you</h2>
+    <div class="feature-grid">
+      <div class="feature"><b>Four objectives</b><span>Max Sharpe, minimum volatility, risk parity, equal weight.</span></div>
+      <div class="feature"><b>Risk analytics</b><span>Volatility, Sharpe ratio, max drawdown, Value-at-Risk &amp; CVaR.</span></div>
+      <div class="feature"><b>Efficient frontier</b><span>The best return for every level of risk, within your limits.</span></div>
+      <div class="feature"><b>Concentration control</b><span>Set per-asset min/max weights to avoid putting it all in one name.</span></div>
+      <div class="feature"><b>Correlation heatmap</b><span>See what actually diversifies — and what moves together.</span></div>
+      <div class="feature"><b>Export</b><span>Download the allocation and metrics as CSV, disclaimer included.</span></div>
+    </div>
+  </section>
+
+  <!-- ===================== TWO ENTRY POINTS ===================== -->
+  <section class="section">
+    <h2 class="section-title">Start here</h2>
+    <div class="entry-cards">
+
+      <article class="entry">
+        <div class="entry-badge">Step 1</div>
+        <h3>Get your data from NSE</h3>
+        <p>The optimizer needs a <b>price history</b> for each asset you choose. Download it yourself from the National Stock Exchange:</p>
+        <a class="datalink" href="https://www.nseindia.com/report-detail/eq_security" target="_blank" rel="noopener noreferrer">
+          <b>Security-wise price archive ↗</b>
+          <span>Pick one symbol and a date range — gives a ready price history. <em>Best fit for this tool.</em></span>
+        </a>
+        <a class="datalink" href="https://www.nseindia.com/all-reports" target="_blank" rel="noopener noreferrer">
+          <b>Daily Bhavcopy ↗</b>
+          <span>One file = every stock for a single day. You'll need to combine several days into a history.</span>
+        </a>
+        <p class="fineprint">Links open NSE in a new tab. NSE data is subject to NSE's terms. You are responsible for how you use it.</p>
+      </article>
+
+      <article class="entry highlight">
+        <div class="entry-badge">Step 2</div>
+        <h3>Optimize your portfolio</h3>
+        <p>Upload your data (or try the built-in demo first), choose an objective, and get a full allocation and risk breakdown — instantly, in your browser.</p>
+        <ul class="ticks">
+          <li>No account, no install</li>
+          <li>Your file is processed in memory and never stored</li>
+          <li>Try it with demo data in one click</li>
+        </ul>
+        <a class="btn-primary block" href="/tool">Launch the tool →</a>
+      </article>
+
+    </div>
+  </section>
+
+  <!-- ======================= COMPLIANCE ======================= -->
+  <footer class="compliance">
+    <p>
+      <b>Important:</b> Portfolio Optimizer is educational software that performs mathematical analysis on historical
+      price data you provide. It is <b>not</b> investment, tax or legal advice, not a recommendation to buy, sell or hold
+      any security, and not a guarantee of future results. All outputs are hypothetical and based only on past data;
+      past performance does not indicate future results. The operator is not a SEBI-registered Investment Adviser or
+      Research Analyst, nor a registered adviser in any other jurisdiction. Investments in securities markets carry risk,
+      including loss of principal. Consult an appropriately registered professional before investing.
+      <a href="/legal">Read the full disclaimer &amp; privacy notice.</a>
+    </p>
+  </footer>
+
+  <!-- First-access disclaimer popup (shown once per disclaimer version) -->
+  <dialog id="welcome" aria-labelledby="welcomeTitle">
+    <h2 id="welcomeTitle">Before you start</h2>
+    <p>Portfolio Optimizer is an <b>educational tool</b>. It runs hypothetical analysis on historical price data you choose.</p>
+    <ul>
+      <li>Not investment, tax or legal advice, and not a recommendation to buy or sell any security.</li>
+      <li>All results are hypothetical and based on past data — past performance does not guarantee future results.</li>
+      <li>We don't ask for personal information and don't store your uploads.</li>
+    </ul>
+    <div class="dialog-actions">
+      <a href="/legal" class="ghost">Read full terms</a>
+      <button class="primary" id="welcomeBtn">I understand — continue</button>
+    </div>
+  </dialog>
+
+  <script>
+    (async () => {
+      const KEY = "ack";
+      let version = "1";
+      try { version = (await fetch("/api/config").then((r) => r.json())).disclaimer_version; } catch (e) {}
+      let ack = null;
+      try { ack = JSON.parse(localStorage.getItem(KEY)); } catch (e) {}
+      if (ack === version) return; // already acknowledged this version (shared with the tool page)
+      const dlg = document.getElementById("welcome");
+      dlg.addEventListener("cancel", (e) => e.preventDefault());
+      document.getElementById("welcomeBtn").onclick = () => {
+        try { localStorage.setItem(KEY, JSON.stringify(version)); } catch (e) {}
+        dlg.close();
+      };
+      dlg.showModal();
+    })();
+  </script>
+</body>
+</html>

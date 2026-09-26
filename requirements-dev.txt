@@ -1,0 +1,5 @@
+-r requirements.txt
+pytest>=8
+httpx>=0.27
+# Optional, personal/local use only (see docs/COMPLIANCE.md). Enable with ENABLE_YFINANCE=1.
+# yfinance>=0.2.40
