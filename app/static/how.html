@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>How it works — WeightWise</title>
   <meta name="description" content="A plain-English guide to how WeightWise turns your price data into a suggested mix, and what each result means." />
-  <link rel="stylesheet" href="/styles.css?v=0.5.1" />
+  <link rel="stylesheet" href="/styles.css?v=0.7.3" />
 </head>
 <body class="landing">
   <header class="topbar">
@@ -86,6 +86,8 @@
       <div><dt>Correlation</dt><dd>Whether two holdings tend to move together. Low or opposite movers are what give real diversification.</dd></div>
       <div><dt>Correlation in a downturn</dt><dd>The catch with diversification: in a crash, things that normally drift apart often fall together, so correlations climb toward 1 exactly when you most need the cushion. The tool shows this two ways — a line of average correlation over time next to your drawdowns, and a side-by-side "normal periods vs worst drawdowns" comparison.</dd></div>
       <div><dt>Named historical stress tests</dt><dd>Instead of only a simulation, a replay of three real crashes — 2008, March 2020 and 2022 — showing the worst drop and worst single day from actual history. Shows the market (NIFTY 50) by default, and your optimized mix too once its stocks' history is loaded.</dd></div>
+      <div><dt>Rebalancing to a target</dt><dd>Once you have a target mix, the tool works out the trades to get there from what you already hold — and compares ways to do it with the fewest trades, the least realised gain, or by adding new cash instead of selling. It's arithmetic toward the target <i>you</i> chose, never a suggestion to buy or sell anything.</dd></div>
+      <div><dt>Forward projection</dt><dd>A <i>range</i> of possible one-year outcomes, drawn by resampling your own price history thousands of times (a simulation). It's shown as a fan of percentile bands, not a single number — because it's a hypothetical illustration of past volatility, not a prediction of what will happen.</dd></div>
     </dl>
   </section>
 
@@ -105,8 +107,6 @@
           slumps. If the "crisis" side is much redder, your diversification was quietly thinning out just when you
           needed it most.</p></div>
     </div>
-    <p class="fineprint">It's an honest stress-test of the old "don't put all your eggs in one basket" idea — a
-      reminder that the basket can wobble all at once. Descriptive and based on your own price history only; never a forecast.</p>
   </section>
 
   <!-- FEATURE: named historical stress tests -->
@@ -123,16 +123,53 @@
         <p>Out of the box it shows the market (NIFTY 50). Add your own stocks' history once and it also shows how
           your optimized mix would have ridden through each crash, against a plain equal split.</p></div>
     </div>
-    <p class="fineprint">Historical and hypothetical — a real crash from the past is context, not a prediction of the next one.</p>
+  </section>
+
+  <!-- FEATURE: rebalancing to a target -->
+  <section class="section">
+    <h2 class="section-title">Get to the target — with the fewest trades, or the least tax</h2>
+    <p class="how-lead">Knowing a target mix is only half the job; you still have to get there from what you
+      already own. Tell <b>WeightWise</b> your current holdings and it works out the trades — and shows you the
+      trade-offs, because the tidy "rebalance everything" answer is rarely the cheapest one.</p>
+    <div class="how-grid">
+      <div class="how-card"><b>Fewest trades</b>
+        <p>Leave holdings that are already close to target alone (a no-trade band), so you're not paying to nudge a
+          position by a rounding error.</p></div>
+      <div class="how-card"><b>Least realised gain</b>
+        <p>Add what you paid for each holding and the tool finds the path to the target that realises the least
+          capital gain — leaning on winners less and trimming losers or laggards first.</p></div>
+      <div class="how-card"><b>Add cash instead of selling</b>
+        <p>Have new money to invest? It can steer that cash to your underweight holdings and reach the target with
+          no selling at all — and no gains to realise.</p></div>
+    </div>
+  </section>
+
+  <!-- FEATURE: forward projection -->
+  <section class="section alt">
+    <h2 class="section-title">A look ahead — a range, not a crystal ball</h2>
+    <p class="how-lead">People always want to know "so what happens next?" <b>WeightWise</b> answers the only honest
+      way a tool can: it replays your own history thousands of times to sketch a <b>range</b> of possible one-year
+      paths — never a single number, and never a promise. If the future looks nothing like the past, the range
+      will be wrong; that's the nature of it.</p>
+    <div class="how-grid">
+      <div class="how-card"><b>A fan of outcomes</b>
+        <p>Shaded bands show where the middle 50% and 90% of the simulated paths landed. The wider the fan, the
+          more uncertain the outcome — the band <i>is</i> the "confidence", drawn from your history's volatility.</p></div>
+      <div class="how-card"><b>Your data, resampled</b>
+        <p>It reshuffles chunks of your actual return history (so real ups, downs and crashes can recur), rather
+          than assuming a tidy bell curve — which keeps the crash risk honest.</p></div>
+    </div>
   </section>
 
   <!-- LIMITS -->
   <section class="section">
     <h2 class="section-title">Honest limits</h2>
     <ul class="how-limits">
-      <li><b>The past isn't the future.</b> Everything is based on history, which is a rough guide at best — not a forecast.</li>
+      <li><b>The past isn't the future.</b> Everything is based on history, which is a rough guide at best — not a forecast.
+        The forward projection is a hypothetical simulation of that history (a range, not a prediction), and can be wrong.</li>
       <li><b>It doesn't know you.</b> No advice, no view on your goals or situation. It's a calculator, not an adviser.</li>
-      <li><b>Real life has friction.</b> Taxes, fees and trading costs aren't included, so real returns differ.</li>
+      <li><b>Real life has friction.</b> Taxes, fees and trading costs aren't included, so real returns differ — and any
+        realised-gain figure in the rebalance tab is an illustrative average-cost estimate, not tax advice.</li>
       <li><b>Estimates are shaky.</b> Small changes in the data can shift the "best" mix quite a bit — treat it as a starting point for your own thinking.</li>
     </ul>
     <div class="how-cta">

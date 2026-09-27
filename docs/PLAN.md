@@ -75,6 +75,11 @@ Browser (static HTML/JS + Chart.js)  ──JSON──►  FastAPI  ──►  da
   symbols (currently a typed list).
 - Rate limiting (e.g. `slowapi`) and request timeouts
 - Licensed market-data provider before any live-download feature returns (see compliance §4)
+- **Automated NSE data fetch (replace manual upload).** Pull Security-wise archives, CM Bhavcopy and
+  niftyindices history over an API instead of hand-downloading and dropping files — on demand or scheduled,
+  with a local cache. Removes the manual "combine files" step and keeps data fresh. **Licensing-gated**
+  (see §5 "Data & inputs" and COMPLIANCE §4): a public deployment needs a licensed/authorised feed; a
+  personal/local build may fetch one's own downloads. Until then, upload/CSV stays the only path.
 - Privacy-friendly analytics only if needed (self-hosted, cookieless)
 - Lawyer review of `/legal`; fill operator/contact placeholders
 
@@ -84,7 +89,13 @@ Browser (static HTML/JS + Chart.js)  ──JSON──►  FastAPI  ──►  da
   comparison — average correlation and side-by-side heatmaps for "normal periods" vs the worst drawdowns, where
   "crisis" = the deepest ~20% of days the portfolio spent below its prior peak. Purely descriptive/backward-looking.
 - Per-asset min/max limits and group limits (e.g. "equity ≤ 70%")
-- Current holdings input → show drift vs. model weights (still user-driven, no advice)
+- **Current holdings → minimum-trade / tax-aware rebalancing.** ✅ *Built.* A "Rebalance" results sub-tab takes
+  the user's current holdings and computes the trades to reach the target the optimizer just produced, comparing
+  strategies that trade off the number of transactions (a no-trade band) against realized capital gains (a
+  `linprog` least-gain path, when cost basis is given) and against deploying new cash instead of selling
+  (`optimizer.rebalance_plan` → `POST /api/rebalance`). Pure arithmetic toward a user-chosen target; no advice,
+  realized gains shown as an illustrative average-cost figure only. (Still user-driven; supersedes the earlier
+  "drift vs. model weights" idea.)
 - Alternative return estimates: shrunk means, CAPM-implied, Black-Litterman with user views
 - Hierarchical Risk Parity, CVaR optimisation
 - Walk-forward backtest with rebalancing frequency and transaction costs
@@ -99,6 +110,77 @@ Browser (static HTML/JS + Chart.js)  ──JSON──►  FastAPI  ──►  da
   `app/reference/`, loaded once) — real drawdown depth and worst day, not Monte Carlo. Ships Nifty-first
   (market context always shown); the engine is symbol-agnostic, so dropping per-stock history into the
   reference auto-enables the optimized-mix-vs-equal-weight replay with no code change.
+- **Forward projection (hypothetical, range-based).** ✅ *Built.* A "Projection" results sub-tab shows a *range*
+  of possible future outcomes (default 1 year, adjustable) via a **circular block bootstrap** of the portfolio's
+  own return history (`optimizer.project_portfolio` → `POST /api/project`, computed lazily on tab open). Output is
+  strictly a percentile fan (5–95% and 25–75% bands + median) with a stated prediction interval — **never a point
+  forecast, return claim or "confidence score"**, per the compliance framing (COMPLIANCE §1, `/legal` §3). Distinct
+  from the backward-looking named stress tests. *Possible extension:* fold in parameter/estimation uncertainty and
+  after-cost drift (see §5).
 
 **Only with regulatory registration or a registered partner** — risk-profiling questionnaires that map
 to allocations, security recommendations, paid personalised plans, broker order placement.
+
+## 5. Realism roadmap — current simplifications and how to close them
+
+The tool is deliberately an *educational* model: it favours transparency and a frictionless, one-click result
+over the messiness of real markets. That means several simplifications. This section is the running list of
+what limits realism and the planned way to close each gap — **design notes only, nothing built here.** Build them
+**one at a time, only when explicitly asked** (per `CLAUDE.md`), and respect the data-licensing and advice
+boundaries in `COMPLIANCE.md`. Items already tracked in §4 are cross-referenced, not duplicated.
+
+### Data & inputs
+- **Manual upload only → automated fetch.** Today the user hand-downloads NSE Security-wise / CM Bhavcopy /
+  niftyindices files and drops them in. *Planned:* fetch them over an API (on demand or scheduled) with a local
+  cache, removing the manual combine step and keeping prices current. **Licensing-gated** — public display needs a
+  licensed/authorised feed (COMPLIANCE §4); a personal/local build may fetch the user's own downloads. (Phase 1.)
+- **No live/current prices.** Because there is no price feed, rebalancing holdings are entered as *value*, not
+  *units*. *Planned:* with a feed, accept units × live price and produce unit-accurate (whole-share) trades.
+- **Corporate actions.** Accuracy depends on the source already being adjusted; splits, bonuses and dividends are
+  not reconstructed. *Planned:* a proper adjusted-close series (or a corporate-action feed) and an explicit
+  total-return vs price-return choice.
+- **Survivorship & symbol changes.** Delisted names are absent and tickers get renamed (only partly handled by
+  `SYMBOL_ALIASES`, e.g. INFOSYSTCH→INFY). *Planned:* a maintained symbol master and delisted-history handling.
+
+### Return & risk estimation
+- **Expected returns = historical sample means** — the single biggest source of unstable, over-fit allocations.
+  *Planned:* shrinkage means, CAPM-implied returns, Black-Litterman with user views (Phase 2).
+- **Covariance is static, full-sample** (sample or Ledoit-Wolf). *Planned:* time-varying / EWMA covariance,
+  factor-model risk, and fat-tailed (Student-t) assumptions.
+- **VaR/CVaR is single-period historical percentile.** *Planned:* parametric and Monte-Carlo tail estimates and
+  multi-horizon risk.
+
+### Optimization & real-world frictions
+- **No transaction costs, taxes or slippage in the optimizer/backtest** (STT, brokerage, stamp duty, exchange
+  fees, bid/ask). *Planned:* cost-aware optimization and an after-cost backtest — for small portfolios these
+  frictions often dominate the tax difference.
+- **Frictionless constant-weight rebalancing** in the historical stats. *Planned:* model rebalancing frequency,
+  no-trade bands and costs (ties to the walk-forward item, Phase 2).
+- **In-sample optimization overstates performance.** *Planned:* walk-forward / out-of-sample validation (Phase 2).
+- **Continuous weights, no lot reality.** No whole-share/lot-size or minimum-tradable constraints, and no
+  cardinality cap (max number of holdings). *Planned:* integer/lot-aware trades and a holdings-count limit.
+
+### Tax & rebalancing realism — the "personal variant" (local, not public)
+The public tool stops at an **illustrative average-cost realised-gain figure with no tax rate** — which is fine for
+comparing strategies, because a flat rate is only a scalar on that number (it changes the magnitude, not which
+trades are chosen). A **separate, personal/local build** could compute real after-tax outcomes by adding, in
+priority order:
+1. **Per-lot holdings** (quantity, acquisition date, cost per lot) — the prerequisite; enables FIFO / specific-lot
+   selection and, crucially, the short- vs long-term split.
+2. **Holding-period-aware rates** (STCG/LTCG per asset class, e.g. India's post-Jul-2024 equity rates) with the
+   LTCG exemption/threshold — *configurable, and clearly "verify current rules."*
+3. **Loss set-off & carry-forward** (STCL vs STCG/LTCG ordering; multi-year carry-forward).
+4. **Transaction costs** (STT, brokerage, stamp duty) so the full cost of rebalancing is captured.
+5. **A true after-tax objective:** minimise `(tax + costs)` to reach the target within the band — the LP then
+   works in real money and the band-vs-tax trade-off becomes meaningful (could even solve for the band).
+6. **Wash-sale / bonus-stripping guards** (e.g. India §94(7)/(8)) flagging disallowed harvests.
+
+**Compliance for this variant:** using real lots, dates and rates to produce a personalised tax number, plus
+per-user lot storage, moves it from "generic educational calculator" toward personalised tax output and triggers
+DPDP/GDPR duties if accounts are added. Keep it **local/self-hosted, framed "not tax advice — consult a CA/tax
+professional,"** and out of any public service without a tax-professional/lawyer review. Treat it as a distinct
+build track, not an extension of the public tool.
+
+### Coverage of existing features
+- **Named stress tests** cover three episodes, Nifty-first, from a local reference. *Planned:* more episodes and
+  indices, a broader per-stock reference, and automated reference refresh (ties to "Automated fetch" above).

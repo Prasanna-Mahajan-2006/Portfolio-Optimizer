@@ -13,6 +13,8 @@ securities**, not generic calculators. The tool stays on the "calculator" side b
 | User chooses the assets; the tool never suggests securities | No screener or "top picks"; demo uses fictional assets |
 | No risk-profiling questionnaire that maps a person to an allocation | Objectives are method choices, not "your profile" |
 | No buy/sell/hold language, targets or calls | UI copy uses "hypothetical", "historical", "allocation" |
+| Rebalancing computes trades only toward a target the user already chose (from their own objective) — it suggests no securities or weights, and shows realized gains as an illustrative average-cost figure, **not tax advice** | `optimizer.rebalance_plan` is pure arithmetic on user-entered holdings; UI framing + `/legal` §3 carry the "not a recommendation / not tax advice" caveat |
+| The forward projection is a **hypothetical, range-based simulation** (percentile fan) of the user's own history — never a point forecast, return claim or target, and never advice | `optimizer.project_portfolio` (block-bootstrap) returns only percentile bands; UI copy says "projection/simulation/range", never "predict/forecast/will"; prominent inline caveat + `/legal` §3 |
 | No order placement or broker integration | Not built |
 | Every result framed as historical and hypothetical | Banner, results footnote, CSV header |
 | Persistent disclaimer + first-visit acknowledgement | `index.html`, `/legal` |

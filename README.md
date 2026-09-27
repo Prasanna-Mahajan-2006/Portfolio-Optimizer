@@ -35,12 +35,19 @@ You bring the data — the tool never fetches live prices. Four ways to feed it 
 ## What you get back
 
 - **Objectives:** max Sharpe · min volatility · risk parity · equal weight (a simple 1/N baseline to compare against)
-- **Results are grouped into three tabs** so you're not scrolling forever:
+- **Results are grouped into tabs** so you're not scrolling forever:
   - **Primary analysis** — optimised weights & each asset's risk contribution, expected return / volatility /
     Sharpe, historical CAGR, max drawdown, VaR/CVaR, the efficient frontier, and a growth chart vs equal weight.
   - **Diversification** — a correlation heatmap plus a *correlation-regime diagnostic* (rolling average
     correlation with drawdowns, and a normal-vs-crisis comparison — because correlations spike in a crash).
   - **Stress tests** — see below (optional, local).
+  - **Rebalance** — enter what you currently hold and the tool computes the trades to reach the optimised target,
+    comparing the *fewest-trades* path (a no-trade band), the *least-realised-gain* path (when you add cost basis),
+    and an *add-cash-only* path (no selling). It's arithmetic toward the target you chose — not a recommendation,
+    and any realised-gain figure is an illustrative average-cost estimate, **not tax advice**.
+  - **Projection** — a *range* of possible future outcomes (default 1 year, adjustable), drawn by resampling your
+    own return history (a block-bootstrap simulation). Shown as a percentile fan (5–95% / 25–75% bands + median),
+    **never a single number** — it's a hypothetical simulation, **not a prediction or performance claim**.
 - One-click **CSV export** with the disclaimer attached.
 
 New to any of these terms? The [`/how`](app/static/how.html) page explains each one in plain language.
