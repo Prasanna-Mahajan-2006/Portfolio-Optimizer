@@ -1,0 +1,15 @@
+# Render Blueprint — one-click deploy of the WiseFolio Docker image.
+# In Render: New + → Blueprint → pick this repo (or "Apply from repo").
+# Free instance: it sleeps after ~15 min idle and cold-starts on the next request.
+services:
+  - type: web
+    name: wisefolio
+    runtime: docker
+    plan: free
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /api/health
+    envVars:
+      # Keep the licensing-sensitive named stress-test reference OFF (the deploy-safe
+      # default). The reference data is gitignored and never ships anyway.
+      - key: ENABLE_STRESS_REFERENCE
+        value: "0"

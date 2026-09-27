@@ -119,11 +119,28 @@ Use adjusted close prices. Any frequency works (daily / weekly / monthly is auto
 One Docker image serves both the API and the website:
 
 ```bash
-docker build -t weightwise .
-docker run -p 8000:8000 weightwise
+docker build -t wisefolio .
+docker run -p 8000:8000 wisefolio
 ```
 
-Runs as-is on Render, Railway, Fly.io, or Google Cloud Run (they all inject `$PORT`). Health check: `/api/health`.
+Runs as-is on **Render, Railway, Fly.io, or Google Cloud Run** (they all inject `$PORT`). Health check: `/api/health`.
+
+**Recommended: Render (free).** A [`render.yaml`](render.yaml) blueprint is included, so:
+
+1. Push the repo to GitHub (done).
+2. In Render: **New + → Blueprint**, pick this repo, and **Apply**. It reads `render.yaml`, builds the
+   `Dockerfile`, and deploys a free web service with the health check wired up.
+   (Or **New + → Web Service → Docker**, and set the health check to `/api/health` manually.)
+3. Leave `ENABLE_STRESS_REFERENCE` / `ENABLE_YFINANCE` **unset/`0`** (keeps the licensing-sensitive replay and
+   yfinance off). No other env vars are needed.
+
+> The **free** instance sleeps after ~15 min idle and cold-starts on the next request (a few seconds, because
+> SciPy). A paid Starter instance removes the sleep. **Not a good fit for Vercel** — the NumPy/Pandas/SciPy stack
+> is at Vercel's 250 MB serverless limit, and its 4.5 MB request-body cap would break large Bhavcopy-zip uploads.
+
+**Before a public/paid launch** — fill the remaining `[bracketed]` fields in [`app/static/legal.html`](app/static/legal.html)
+(contact email, city) and have a qualified lawyer review the disclaimer and copy (see
+[docs/COMPLIANCE.md](docs/COMPLIANCE.md) §5).
 
 ## Project layout
 
