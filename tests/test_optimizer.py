@@ -204,6 +204,135 @@ def test_stress_test_no_reference():
     assert all(e["market"]["available"] is False for e in out["episodes"])
 
 
+# ---- minimum-trade / tax-aware rebalancing ----
+
+def _strat(plan, key):
+    return next((s for s in plan["strategies"] if s["key"] == key), None)
+
+
+def test_rebalance_full_hits_target_exactly():
+    plan = optimizer.rebalance_plan(["A", "B", "C"], [0.5, 0.3, 0.2], [700, 200, 100])
+    full = _strat(plan, "full")
+    assert plan["total_value"] == pytest.approx(1000)
+    assert full["max_residual_drift"] == pytest.approx(0.0, abs=1e-6)
+    # to reach 50/30/20 from 70/20/10: sell 200 of A, buy 100 each of B and C
+    by = {t["asset"]: t for t in full["trades"]}
+    assert by["A"]["action"] == "sell" and by["A"]["amount"] == pytest.approx(200)
+    assert by["B"]["action"] == "buy" and by["C"]["action"] == "buy"
+    assert full["n_trades"] == 3 and full["sold_value"] == pytest.approx(200)
+
+
+def test_rebalance_band_freezes_near_target_asset():
+    # C sits at 19% vs a 20% target: inside a 5% band (band holds it) but not exactly on
+    # target (the full rebalance still trades it), so the band cuts one transaction.
+    plan = optimizer.rebalance_plan(["A", "B", "C"], [0.5, 0.3, 0.2], [650, 160, 190], band=0.05)
+    band, full = _strat(plan, "band"), _strat(plan, "full")
+    assert {t["asset"]: t for t in band["trades"]}["C"]["action"] == "hold"
+    assert {t["asset"]: t for t in full["trades"]}["C"]["action"] != "hold"
+    assert band["n_trades"] < full["n_trades"]
+
+
+def test_rebalance_band_zero_matches_full():
+    a = ["A", "B", "C"]
+    w, v = [0.5, 0.3, 0.2], [650, 150, 200]
+    full = _strat(optimizer.rebalance_plan(a, w, v, band=0.0), "full")
+    band = _strat(optimizer.rebalance_plan(a, w, v, band=0.0), "band")
+    assert band["traded_value"] == pytest.approx(full["traded_value"])
+    assert band["n_trades"] == full["n_trades"]
+
+
+def test_rebalance_cash_only_never_sells():
+    plan = optimizer.rebalance_plan(["A", "B"], [0.5, 0.5], [800, 200], new_cash=400)
+    cash = _strat(plan, "cash_only")
+    assert cash is not None
+    assert cash["sold_value"] == pytest.approx(0.0)
+    assert all(t["action"] in ("buy", "hold") for t in cash["trades"])
+
+
+def test_rebalance_tax_aware_reduces_realized_gain():
+    # A is a big winner (bought at 100, now 900), B a modest one. Both overweight; the
+    # target trims both. Full rebalance must sell A (realising a large gain); tax-aware
+    # can lean on the band to sell less of the winner, so its realized gain is lower.
+    a = ["A", "B", "C"]
+    w = [0.2, 0.3, 0.5]
+    v = [500, 300, 200]        # current 50/30/20 -> overweight A and B, underweight C
+    basis = [100, 250, 200]    # A hugely appreciated, B slightly, C flat
+    plan = optimizer.rebalance_plan(a, w, v, cost_basis=basis, band=0.1)
+    full, tax = _strat(plan, "full"), _strat(plan, "tax_aware")
+    assert plan["has_cost_basis"] is True and tax is not None
+    assert full["realized_gain"] is not None and tax["realized_gain"] is not None
+    assert tax["realized_gain"] <= full["realized_gain"] + 1e-6
+    assert tax["max_residual_drift"] <= 0.1 + 1e-6
+    assert "realized_gain_saving" in tax
+
+
+def test_rebalance_no_basis_has_no_gain_and_no_tax_strategy():
+    plan = optimizer.rebalance_plan(["A", "B"], [0.5, 0.5], [700, 300])
+    assert plan["has_cost_basis"] is False
+    assert _strat(plan, "tax_aware") is None
+    assert _strat(plan, "full")["realized_gain"] is None
+
+
+def test_rebalance_validation_errors():
+    with pytest.raises(optimizer.OptimizationError):
+        optimizer.rebalance_plan(["A", "B"], [0.5, 0.3], [100, 100])  # weights don't sum to 1
+    with pytest.raises(optimizer.OptimizationError):
+        optimizer.rebalance_plan(["A", "B"], [0.5, 0.5], [0, 0])  # nothing to rebalance
+
+
+# ---- forward projection (hypothetical block-bootstrap Monte-Carlo) ----
+
+def _proj_returns(mean, sd, n=400, seed=1):
+    rng = np.random.default_rng(seed)
+    idx = pd.date_range("2021-01-04", periods=n, freq="B")
+    return pd.DataFrame({"A": rng.normal(mean, sd, n), "B": rng.normal(mean, sd, n)}, index=idx)
+
+
+def test_project_bands_monotone_and_shaped():
+    r = _proj_returns(0.0004, 0.01)
+    p = optimizer.project_portfolio(r, np.array([0.5, 0.5]), 252, horizon_years=1.0)
+    b = p["bands"]
+    assert set(b) == {"p5", "p25", "p50", "p75", "p95"}
+    n = len(p["months"])
+    assert all(len(b[k]) == n for k in b) and n > 1
+    assert b["p5"][0] == b["p50"][0] == b["p95"][0] == 100  # everyone starts at 100
+    for i in range(n):  # monotone across percentiles at each checkpoint
+        assert b["p5"][i] <= b["p25"][i] <= b["p50"][i] <= b["p75"][i] <= b["p95"][i]
+    t = p["terminal"]
+    assert t["lo"] <= t["median"] <= t["hi"]
+
+
+def test_project_deterministic_with_seed():
+    r = _proj_returns(0.0003, 0.012)
+    a = optimizer.project_portfolio(r, np.array([0.5, 0.5]), 252, seed=7)
+    b = optimizer.project_portfolio(r, np.array([0.5, 0.5]), 252, seed=7)
+    assert a["terminal"] == b["terminal"] and a["bands"] == b["bands"]
+
+
+def test_project_bands_widen_with_horizon():
+    r = _proj_returns(0.0003, 0.012)
+    one = optimizer.project_portfolio(r, np.array([0.5, 0.5]), 252, horizon_years=1.0)
+    two = optimizer.project_portfolio(r, np.array([0.5, 0.5]), 252, horizon_years=2.0)
+    width = lambda t: t["p95"] - t["p5"]
+    assert width(two["terminal"]) > width(one["terminal"])
+
+
+def test_project_drift_moves_median():
+    # Higher historical drift should lift the projected median (the median honestly tracks
+    # the sample's *geometric* return, so vol drag can pull a zero-mean series below 100 —
+    # that's expected, hence only the relative check).
+    flat = optimizer.project_portfolio(_proj_returns(0.0, 0.008), np.array([0.5, 0.5]), 252)
+    up = optimizer.project_portfolio(_proj_returns(0.003, 0.008), np.array([0.5, 0.5]), 252)
+    assert up["terminal"]["median"] > flat["terminal"]["median"] + 10
+    assert 60 < flat["terminal"]["median"] < 120  # sane range, no gross bug
+
+
+def test_project_short_history_notes():
+    r = _proj_returns(0.0004, 0.01, n=30)
+    p = optimizer.project_portfolio(r, np.array([0.5, 0.5]), 252)
+    assert p["bands"] == {} and p["notes"]
+
+
 client = TestClient(app)
 
 
@@ -232,6 +361,41 @@ def test_api_optimize_has_stress():
     assert "has_reference" in st
     for e in st["episodes"]:
         assert "market" in e and "portfolio" in e
+
+
+def test_api_rebalance_structure():
+    r = client.post("/api/rebalance", json={
+        "assets": ["A", "B", "C"], "target_weights": [0.5, 0.3, 0.2],
+        "current_values": [700, 200, 100], "cost_basis": [400, 150, 120],
+        "new_cash": 200, "band": 0.05,
+    })
+    assert r.status_code == 200, r.text
+    body = r.json()
+    keys = {s["key"] for s in body["strategies"]}
+    assert {"full", "band", "tax_aware", "cash_only"} <= keys
+    assert body["total_value"] == pytest.approx(1200)
+    assert body["has_cost_basis"] is True
+
+
+def test_api_project_structure():
+    r = client.post("/api/project", json={"source": "demo", "max_weight": 0.4, "horizon_years": 1})
+    assert r.status_code == 200, r.text
+    body = r.json()
+    assert set(body["bands"]) == {"p5", "p25", "p50", "p75", "p95"}
+    assert body["terminal"]["lo"] <= body["terminal"]["median"] <= body["terminal"]["hi"]
+    assert body["months"] and body["bands"]["p50"][0] == 100
+    # a longer horizon widens the terminal band
+    r2 = client.post("/api/project", json={"source": "demo", "max_weight": 0.4, "horizon_years": 2})
+    w1 = body["terminal"]["p95"] - body["terminal"]["p5"]
+    w2 = r2.json()["terminal"]["p95"] - r2.json()["terminal"]["p5"]
+    assert w2 > w1
+
+
+def test_api_rebalance_length_mismatch_is_422():
+    r = client.post("/api/rebalance", json={
+        "assets": ["A", "B"], "target_weights": [0.5, 0.5], "current_values": [100, 100, 100],
+    })
+    assert r.status_code == 422
 
 
 def test_api_relaxes_tight_cap():

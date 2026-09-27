@@ -18,7 +18,7 @@ from pydantic import BaseModel, Field
 from . import data, optimizer
 
 STATIC = Path(__file__).parent / "static"
-DISCLAIMER_VERSION = "2026-09-25"
+DISCLAIMER_VERSION = "2026-09-27.1"
 MAX_CSV_CHARS = 2_000_000
 MAX_UPLOAD_B64 = 20_000_000  # ~15 MB binary per uploaded file (e.g. a Bhavcopy zip)
 
@@ -63,6 +63,20 @@ class OptimizeRequest(BaseModel):
     min_weight: float = Field(0.0, ge=0, le=1)
     max_weight: float = Field(1.0, ge=0, le=1)
     shrinkage: bool = True
+
+
+class ProjectRequest(OptimizeRequest):
+    horizon_years: float = Field(1.0, ge=0.25, le=5)
+    interval: float = Field(0.8, ge=0.5, le=0.99)
+
+
+class RebalanceRequest(BaseModel):
+    assets: list[str] = Field(..., min_length=2, max_length=data.MAX_ASSETS)
+    target_weights: list[float] = Field(..., min_length=2, max_length=data.MAX_ASSETS)
+    current_values: list[float] = Field(..., min_length=2, max_length=data.MAX_ASSETS)
+    cost_basis: list[float] | None = Field(None, max_length=data.MAX_ASSETS)
+    new_cash: float = Field(0.0, ge=0)
+    band: float = Field(0.05, ge=0, le=0.5)
 
 
 def _load(req: OptimizeRequest):
@@ -184,6 +198,47 @@ def optimize(req: OptimizeRequest):
         },
         "warnings": warnings,
     }
+
+
+@app.post("/api/rebalance")
+def rebalance(req: RebalanceRequest):
+    """Compute the trades to move current holdings to a target the user is already viewing.
+
+    Pure arithmetic on the user's own numbers and a target derived from their chosen
+    objective — it suggests no securities or weights and stores nothing.
+    """
+    n = len(req.assets)
+    if not (len(req.target_weights) == len(req.current_values) == n):
+        raise HTTPException(status_code=422, detail="assets, target_weights and current_values must be the same length.")
+    if req.cost_basis is not None and len(req.cost_basis) != n:
+        raise HTTPException(status_code=422, detail="cost_basis must have one value per asset.")
+    try:
+        return optimizer.rebalance_plan(
+            req.assets, req.target_weights, req.current_values,
+            cost_basis=req.cost_basis, new_cash=req.new_cash, band=req.band,
+        )
+    except optimizer.OptimizationError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+
+
+@app.post("/api/project")
+def project(req: ProjectRequest):
+    """Hypothetical forward projection of the optimised portfolio, as a range of outcomes.
+
+    A simulation of the user's own history (block bootstrap) — not a forecast, not a
+    performance claim, not advice. Computed on demand (only when the Projection tab is used).
+    """
+    try:
+        prices, warnings = _load(req)
+        min_w, max_w = _fit_bounds(prices.shape[1], req.min_weight, req.max_weight, warnings)
+        inputs = optimizer.estimate_inputs(prices, shrinkage=req.shrinkage)
+        w = optimizer.optimize(inputs, req.objective, req.risk_free, min_w, max_w)
+    except (data.DataError, optimizer.OptimizationError) as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    return optimizer.project_portfolio(
+        inputs.returns, w, inputs.periods_per_year,
+        horizon_years=req.horizon_years, interval=req.interval,
+    )
 
 
 @app.get("/")

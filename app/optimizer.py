@@ -12,7 +12,7 @@ from dataclasses import dataclass
 
 import numpy as np
 import pandas as pd
-from scipy.optimize import minimize
+from scipy.optimize import linprog, minimize
 
 OBJECTIVES = ("max_sharpe", "min_volatility", "risk_parity", "equal_weight")
 
@@ -404,6 +404,247 @@ def stress_test(reference: dict, assets: list, weights, episodes=STRESS_EPISODES
         })
     return {"episodes": out, "has_reference": bool(reference),
             "reference_symbols": sorted(reference.keys()) if reference else []}
+
+
+# ---------------------------------------------------------------- rebalancing
+
+_REBAL_EPS = 1e-6  # a change smaller than this (in the portfolio's currency) is "no trade"
+
+
+def _trade_metrics(assets, current, final, cw, w, T, gain_rate) -> dict:
+    """Per-asset trades and summary stats for moving `current` -> `final` (both in value).
+
+    `gain_rate[i]` is the average-cost embedded-gain fraction per unit currently held
+    (positive = a gain, negative = a loss), or None when no cost basis was supplied.
+    Realized gain is netted over actual sells only; buys/holds realize nothing.
+    """
+    current = np.asarray(current, dtype=float)
+    final = np.asarray(final, dtype=float)
+    d = final - current
+    trades, n_trades, sold, traded = [], 0, 0.0, 0.0
+    realized = 0.0 if gain_rate is not None else None
+    for i, a in enumerate(assets):
+        amt = float(d[i])
+        action = "hold" if abs(amt) < _REBAL_EPS else ("buy" if amt > 0 else "sell")
+        if action != "hold":
+            n_trades += 1
+            traded += abs(amt)
+            if action == "sell":
+                sold += -amt
+                if gain_rate is not None:
+                    realized += (-amt) * float(gain_rate[i])
+        trades.append({
+            "asset": a,
+            "action": action,
+            "amount": _finite_round(abs(amt), 2),
+            "from_weight": _finite_round(cw[i], 4),
+            "to_weight": _finite_round(final[i] / T, 4) if T > 0 else None,
+        })
+    drift = float(np.max(np.abs(final / T - w))) if T > 0 else 0.0
+    return {
+        "trades": trades,
+        "n_trades": n_trades,
+        "sold_value": _finite_round(sold, 2),
+        "traded_value": _finite_round(traded, 2),
+        "turnover_pct": _finite_round(traded / T, 4) if T > 0 else None,
+        "realized_gain": _finite_round(realized, 2) if realized is not None else None,
+        "max_residual_drift": _finite_round(drift, 4),
+    }
+
+
+def rebalance_plan(assets, target_weights, current_values, cost_basis=None,
+                   new_cash=0.0, band=0.05) -> dict:
+    """Trades to move current holdings to a target allocation the user is already viewing.
+
+    Pure arithmetic on the user's own numbers and a target they already chose from their
+    stated objective — it suggests no securities and no weights; it is a rebalancing
+    calculator, not advice. Compares strategies that trade off the number of transactions
+    against realized capital gains and the use of new cash:
+
+      * full      - rebalance to the exact target;
+      * band      - leave assets already within a no-trade band untouched (fewest trades);
+      * tax_aware - reach the target within the band while minimizing realized *gains*
+                    (only when a cost basis is supplied);
+      * cash_only - direct new money to underweight assets, never selling (only when
+                    new cash > 0).
+
+    All figures are hypothetical. Any realized-gain figure is an illustrative average-cost
+    estimate that ignores tax lots, holding period and wash-sale rules — not tax advice.
+    """
+    assets = list(assets)
+    n = len(assets)
+    w = np.asarray(target_weights, dtype=float)
+    v = np.asarray(current_values, dtype=float)
+    if not (len(w) == len(v) == n) or n < 2:
+        raise OptimizationError("assets, target_weights and current_values must have the same length (>= 2).")
+    if np.any(v < -_REBAL_EPS):
+        raise OptimizationError("Current holding values cannot be negative.")
+    if abs(float(w.sum()) - 1.0) > 1e-3 or np.any(w < -1e-9):
+        raise OptimizationError("Target weights must be non-negative and sum to 1.")
+    band = float(band)
+    if not (0.0 <= band <= 0.5):
+        raise OptimizationError("The no-trade band must be between 0% and 50%.")
+    new_cash = float(new_cash)
+    if new_cash < 0:
+        raise OptimizationError("New cash to add cannot be negative.")
+
+    v = np.clip(v, 0.0, None)
+    w = w / w.sum()  # defensive renormalisation
+    V = float(v.sum())
+    T = V + new_cash
+    if T <= _REBAL_EPS:
+        raise OptimizationError("Enter your current holdings (or some new cash) to rebalance.")
+    t = w * T
+    cw = v / V if V > 0 else np.full(n, np.nan)
+
+    has_basis = cost_basis is not None
+    gain_rate = None
+    if has_basis:
+        b = np.asarray(cost_basis, dtype=float)
+        if len(b) != n:
+            raise OptimizationError("cost_basis must match the number of assets.")
+        with np.errstate(divide="ignore", invalid="ignore"):
+            gain_rate = np.where(v > _REBAL_EPS, (v - b) / v, 0.0)
+
+    notes: list[str] = []
+    strategies = []
+
+    # --- full: rebalance to the exact target
+    strategies.append({"key": "full", "label": "Full rebalance",
+                       **_trade_metrics(assets, v, t, cw, w, T, gain_rate)})
+
+    # --- band: freeze assets already within the no-trade band; distribute the rest
+    in_band = (np.abs(cw - w) <= band) if V > 0 else np.zeros(n, dtype=bool)
+    out = ~in_band
+    pool = T - float(v[in_band].sum())  # always >= new_cash >= 0
+    w_out = float(w[out].sum())
+    final_b = v.astype(float).copy()
+    if out.any() and w_out > 1e-9:
+        final_b[out] = np.clip(w[out] / w_out * pool, 0.0, None)
+    elif pool > _REBAL_EPS:
+        final_b = v + pool * w  # all within band but cash to deploy -> buy pro-rata
+        notes.append("All holdings were within the no-trade band; new cash was added pro-rata to the target.")
+    strategies.append({"key": "band", "label": "Fewest trades (no-trade band)",
+                       **_trade_metrics(assets, v, final_b, cw, w, T, gain_rate)})
+
+    # --- tax_aware: reach the target within the band, minimizing realized *gains*
+    if has_basis:
+        lo = np.clip((w - band) * T, 0.0, None)
+        hi = (w + band) * T
+        # vars: f (final value, n) then s (sold amount, n). minimise gains-weighted selling
+        # (losses clamped to 0 so the LP stays convex and never over-harvests). A tiny
+        # turnover term breaks ties toward trading less when there is no gain pressure.
+        c = np.concatenate([np.zeros(n), np.maximum(gain_rate, 0.0) + 1e-4])
+        A_ub = np.hstack([-np.eye(n), -np.eye(n)])  # -f - s <= -v  <=>  s >= v - f
+        b_ub = -v
+        A_eq = np.concatenate([np.ones(n), np.zeros(n)]).reshape(1, -1)
+        bounds = [(lo[i], hi[i]) for i in range(n)] + [(0.0, None)] * n
+        try:
+            res = linprog(c, A_ub=A_ub, b_ub=b_ub, A_eq=A_eq, b_eq=[T], bounds=bounds, method="highs")
+        except Exception:  # pragma: no cover - solver edge cases
+            res = None
+        if res is not None and res.success:
+            final_t = np.clip(res.x[:n], 0.0, None)
+            final_t = final_t / final_t.sum() * T
+            m = _trade_metrics(assets, v, final_t, cw, w, T, gain_rate)
+            full_gain = strategies[0]["realized_gain"]
+            if full_gain is not None and m["realized_gain"] is not None:
+                m["realized_gain_saving"] = _finite_round(full_gain - m["realized_gain"], 2)
+            strategies.append({"key": "tax_aware", "label": "Tax-aware (least realized gain)", **m})
+        else:
+            notes.append("Tax-aware optimization did not converge for these inputs; showing the other strategies.")
+
+    # --- cash_only: buy toward the target with new cash, never selling
+    if new_cash > _REBAL_EPS:
+        short = np.clip(t - v, 0.0, None)
+        total_short = float(short.sum())
+        if total_short > _REBAL_EPS:
+            add = short.copy() if new_cash >= total_short else new_cash * short / total_short
+            final_c = v + add
+            leftover = new_cash - float(add.sum())
+            if leftover > _REBAL_EPS:
+                final_c = final_c + leftover * w
+        else:
+            final_c = v + new_cash * w  # already at/above target everywhere -> spread pro-rata
+        strategies.append({"key": "cash_only", "label": "Add cash only (no selling)",
+                           **_trade_metrics(assets, v, final_c, cw, w, T, gain_rate)})
+
+    return {
+        "total_value": _finite_round(T, 2),
+        "invested_value": _finite_round(V, 2),
+        "new_cash": _finite_round(new_cash, 2),
+        "band": _finite_round(band, 4),
+        "has_cost_basis": has_basis,
+        "target": [{"asset": a, "weight": _finite_round(w[i], 4)} for i, a in enumerate(assets)],
+        "current": [{"asset": a, "value": _finite_round(v[i], 2), "weight": _finite_round(cw[i], 4)}
+                    for i, a in enumerate(assets)],
+        "strategies": strategies,
+        "notes": notes,
+    }
+
+
+# ---------------------------------------------------------------- forward projection
+
+_PROJ_PCTLS = (5, 25, 50, 75, 95)  # fan-chart bands
+
+
+def project_portfolio(returns: pd.DataFrame, w: np.ndarray, ppy: int,
+                      horizon_years: float = 1.0, interval: float = 0.8,
+                      n_paths: int = 2000, seed: int = 12345) -> dict:
+    """Hypothetical forward projection of a constant-weight portfolio, as a *range*.
+
+    This is a simulation, not a forecast. It resamples the portfolio's OWN historical
+    return-days (a circular block bootstrap that preserves autocorrelation and fat tails)
+    to build many possible value paths, then reports percentile bands over time and a
+    terminal prediction interval. It assumes the future resembles the past — which it may
+    not — so the bands describe historical volatility only, never a promised outcome.
+
+    Pure and reproducible (fixed seed). All figures hypothetical.
+    """
+    horizon_years = float(horizon_years)
+    interval = float(min(max(interval, 0.5), 0.99))
+    port = returns.to_numpy() @ np.asarray(w, dtype=float)  # periodic portfolio returns
+    t = len(port)
+    ppy = int(ppy) if ppy else 252
+    H = max(1, round(horizon_years * ppy))
+    L = max(5, round(ppy / 12)) if ppy >= 24 else 1  # ~monthly blocks; IID for coarse data
+    notes: list[str] = []
+
+    if t < max(60, L * 4):
+        notes.append("Not enough history for a reliable projection — add more data.")
+        return {"horizon_years": horizon_years, "interval": interval, "months": [],
+                "bands": {}, "terminal": {}, "block": L, "n_paths": 0, "notes": notes}
+
+    # --- circular block bootstrap: (n_paths, H) resampled returns ---
+    rng = np.random.default_rng(seed)
+    n_blocks = -(-H // L)  # ceil
+    starts = rng.integers(0, t, size=(n_paths, n_blocks))
+    # each block is L consecutive indices (mod t) from its start
+    offsets = np.arange(L)
+    idx = (starts[:, :, None] + offsets[None, None, :]) % t  # (n_paths, n_blocks, L)
+    idx = idx.reshape(n_paths, n_blocks * L)[:, :H]
+    sampled = port[idx]  # (n_paths, H)
+
+    # value paths rebased to 100, with the starting point prepended
+    growth = np.cumprod(1.0 + sampled, axis=1)
+    values = np.concatenate([np.full((n_paths, 1), 1.0), growth], axis=1) * 100.0  # (n_paths, H+1)
+
+    # --- checkpoints (~monthly) and percentile bands across paths ---
+    n_ckpt = min(H, max(1, round(12 * horizon_years)))
+    ckpt = np.unique(np.linspace(0, H, n_ckpt + 1).round().astype(int))
+    months = [round(c / ppy * 12, 1) for c in ckpt]
+    bands = {f"p{p}": [_finite_round(v, 2) for v in np.percentile(values[:, ckpt], p, axis=0)]
+             for p in _PROJ_PCTLS}
+
+    lo_p, hi_p = (1 - interval) / 2 * 100, (1 + interval) / 2 * 100
+    term = values[:, -1]
+    terminal = {f"p{p}": _finite_round(np.percentile(term, p), 2) for p in _PROJ_PCTLS}
+    terminal["lo"] = _finite_round(np.percentile(term, lo_p), 2)
+    terminal["hi"] = _finite_round(np.percentile(term, hi_p), 2)
+    terminal["median"] = _finite_round(np.percentile(term, 50), 2)
+
+    return {"horizon_years": horizon_years, "interval": interval, "months": months,
+            "bands": bands, "terminal": terminal, "block": L, "n_paths": n_paths, "notes": notes}
 
 
 def summarize(inputs: MarketInputs, w: np.ndarray, risk_free: float) -> dict:
