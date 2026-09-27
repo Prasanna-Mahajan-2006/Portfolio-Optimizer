@@ -316,18 +316,36 @@ dialog ul { padding-left: 18px; }
 .alloc-legend b { margin-left: auto; padding-left: 14px; font-variant-numeric: tabular-nums; }
 .heat-mini { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; }
 .heat-mini span { aspect-ratio: 1; border-radius: 4px; }
-@media (min-width: 560px) { .hero-cards { grid-template-columns: 1fr 1fr; max-width: 560px; } }
-/* wide screens: cards lift off and hover around the hero (Figma style) */
-@media (min-width: 1080px) {
-  .hero-inner { max-width: 640px; }
+@media (min-width: 560px) and (max-width: 899.98px) { .hero-cards { grid-template-columns: 1fr 1fr; max-width: 560px; } }
+/* From ~900px the cards lift off and hover around the hero (Figma style). The hero becomes a
+   fixed-height stage with its text vertically centred, so the cards sit in the top/bottom bands
+   at the far edges — clear of the (narrowed) headline column. */
+@media (min-width: 900px) {
+  .hero { display: flex; align-items: center; justify-content: center; min-height: 660px; }
+  .hero-inner { max-width: 600px; margin: 0; }
   .hero-cards { position: absolute; inset: 0; z-index: 1; margin: 0; max-width: none; display: block; pointer-events: none; }
-  .float-card { position: absolute; width: 208px; padding: 14px 15px;
-    box-shadow: 0 24px 50px rgb(20 24 15 / 0.17), 0 6px 16px rgb(20 24 15 / 0.09);
+  .float-card { position: absolute; width: 182px; padding: 13px 14px;
+    box-shadow: 0 22px 48px rgb(20 24 15 / 0.17), 0 6px 16px rgb(20 24 15 / 0.09);
     animation: floatCard ease-in-out infinite; will-change: transform; }
-  .fc-frontier { top: 92px;   right: 3%; --rot: 3deg;  animation-duration: 7s;   animation-delay: -1s; }
-  .fc-alloc    { top: 128px;  left: 3%;  --rot: -3deg; animation-duration: 8s;   animation-delay: -3s; }
-  .fc-growth   { bottom: 52px; left: 5%; --rot: -2deg; animation-duration: 9s;   animation-delay: -2s; }
-  .fc-heat     { bottom: 78px; right: 5%; --rot: 3deg; width: 176px; animation-duration: 7.6s; animation-delay: -4s; }
+  .float-card h3 { font-size: 14px; margin: 6px 0 9px; }
+  .float-card .bento-chart { height: 70px; }
+  .float-card .bento-chart.tall { height: 78px; }
+  .float-card .bento-foot { font-size: 10.5px; margin-top: 9px; }
+  .float-card .bento-donut { width: 58px; height: 58px; }
+  .float-card .alloc-row { gap: 10px; }
+  .float-card .alloc-legend { font-size: 11.5px; gap: 5px; }
+  .fc-frontier { top: 30px;    right: 2%; --rot: 3deg;  animation-duration: 7s;   animation-delay: -1s; }
+  .fc-alloc    { top: 44px;    left: 2%;  --rot: -3deg; animation-duration: 8s;   animation-delay: -3s; }
+  .fc-growth   { bottom: 34px; left: 3%;  --rot: -2deg; animation-duration: 9s;   animation-delay: -2s; }
+  .fc-heat     { bottom: 42px; right: 3%; --rot: 3deg; width: 158px; animation-duration: 7.6s; animation-delay: -4s; }
+}
+/* roomier placement once there's real width to spread into */
+@media (min-width: 1200px) {
+  .hero-inner { max-width: 640px; }
+  .float-card { width: 200px; }
+  .fc-heat { width: 172px; }
+  .fc-frontier { right: 4%; } .fc-alloc { left: 4%; }
+  .fc-growth { left: 5%; } .fc-heat { right: 5%; }
 }
 @keyframes floatCard {
   0%, 100% { transform: translateY(0) rotate(var(--rot, 0deg)); }
