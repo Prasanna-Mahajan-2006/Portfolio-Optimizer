@@ -44,6 +44,7 @@ async function init() {
 
   $$(".tabs button").forEach((b) => (b.onclick = () => selectSource(b.dataset.source)));
   $$(".rtabs button").forEach((b) => (b.onclick = () => selectResultTab(b.dataset.rtab)));
+  $("#rtabSelect").onchange = (e) => selectResultTab(e.target.value);  // mobile dropdown
   setupUpload();
   setupNseTab("archive");
   setupNseTab("bhavcopy");
@@ -51,6 +52,9 @@ async function init() {
   $("#templateLink").onclick = (e) => { e.preventDefault(); downloadTemplate(); };
   $("#run").onclick = run;
   $("#download").onclick = downloadResults;
+  $("#rebalForm").onsubmit = (e) => { e.preventDefault(); computeRebalance(); };
+  $("#rebalUseBasis").onchange = () => { if (state.rebalAssets) renderRebalanceSetup(state.last.data.allocation, true); };
+  $("#projHorizon").onchange = () => { if (state.last) loadProjection(); };
   document.addEventListener("keydown", (e) => {
     if ((e.ctrlKey || e.metaKey) && e.key === "Enter" && !$("#consent").open) run();
   });
@@ -66,7 +70,9 @@ function selectSource(src) {
 function selectResultTab(name) {
   $$(".rtabs button").forEach((b) => b.setAttribute("aria-selected", b.dataset.rtab === name));
   $$(".result-pane").forEach((p) => (p.hidden = p.dataset.rpane !== name));
-  store.set("resultTab", name);
+  const sel = $("#rtabSelect"); if (sel) sel.value = name;  // keep the mobile dropdown in sync
+  // The projection is computed lazily — only when its tab is first opened for this result.
+  if (name === "projection" && state.last && !state.last.projection) loadProjection();
   // Charts built while their pane was hidden come out zero-sized; resize once visible.
   requestAnimationFrame(() => Object.values(charts).forEach((c) => { try { c.resize(); } catch (e) { /* no-op */ } }));
 }
@@ -262,7 +268,10 @@ function render(d, req) {
   renderCorrelation(d.correlation);
   renderCorrelationRegime(d.correlation_regime);
   renderStress(d.stress);
-  selectResultTab(store.get("resultTab") || "primary");
+  renderRebalanceSetup(d.allocation);
+  if (state.last) state.last.projection = null;  // stale once a new result is in
+  $("#projSummary").textContent = "";
+  selectResultTab("primary");  // every new result opens on Primary analysis
   if (window.innerWidth < 900) $("#output").scrollIntoView({ behavior: "smooth" });
 }
 
@@ -444,8 +453,7 @@ function renderCorrelationRegime(cr) {
   const winNote = roll && roll.dates.length ? `Rolling window: ${cr.window} periods. ` : "";
   $("#regimeHint").textContent =
     `${winNote}"Worst drawdowns" = the deepest ${Math.round(cr.stress_pct * 100)}% of days the selected ` +
-    `portfolio spent below its prior peak (${cr.stress_days} of ${cr.stress_days + cr.normal_days} periods). ` +
-    `Historical and hypothetical.`;
+    `portfolio spent below its prior peak (${cr.stress_days} of ${cr.stress_days + cr.normal_days} periods).`;
 }
 
 // Named historical stress tests: replay named crashes (2008 / Mar 2020 / 2022) from the
@@ -466,8 +474,7 @@ function renderStress(s) {
     return;
   }
   $("#stressIntro").innerHTML =
-    "How the market — and your mix, once its stocks are in the reference — actually moved in each crash. " +
-    "Real history, hypothetical for your holdings; past performance is not indicative of future results.";
+    "How the market — and your mix, once its stocks are in the reference — actually moved in each crash.";
 
   const dd = (p) => (p && p.max_drawdown != null ? pct(p.max_drawdown, 1) : "—");
   const wd = (p) => (p && p.worst_day != null ? pct(p.worst_day, 1) : "—");
@@ -518,6 +525,199 @@ function renderStress(s) {
   });
 }
 
+// Minimum-trade / tax-aware rebalancing. Builds a small holdings form from the current
+// target (the allocation just optimised), then asks /api/rebalance for the trades. Pure
+// arithmetic on the user's own numbers toward a target they chose — never a recommendation.
+// Holdings are kept in memory only (data, never localStorage).
+const STRATEGY_INFO = {
+  full: "Trade every asset to hit the target exactly.",
+  band: "Leave assets already within the no-trade band untouched — the fewest trades.",
+  tax_aware: "Reach the target within the band while realising the least capital gain.",
+  cash_only: "Direct new cash to underweight assets only — no selling.",
+};
+
+function renderRebalanceSetup(alloc, keepValues = false) {
+  const assets = alloc.map((a) => a.asset);
+  // Preserve anything already typed (e.g. when toggling the cost-basis column).
+  const prevV = keepValues ? assets.map((_, i) => $(`[data-reb-value="${i}"]`)?.value || "") : [];
+  const prevB = keepValues ? assets.map((_, i) => $(`[data-reb-basis="${i}"]`)?.value || "") : [];
+  state.rebalAssets = assets;
+  const useBasis = $("#rebalUseBasis").checked;
+  const val = (i) => (keepValues && prevV[i] ? ` value="${prevV[i]}"` : "");
+  const bas = (i) => (keepValues && prevB[i] ? ` value="${prevB[i]}"` : "");
+  $("#rebalHoldings").innerHTML =
+    `<tr><th>Asset</th><th>Current value</th>${useBasis ? "<th>Cost basis (what you paid)</th>" : ""}</tr>` +
+    assets.map((a, i) => `<tr><td>${esc(a)}</td>
+      <td><input type="number" min="0" step="any" data-reb-value="${i}" placeholder="0"${val(i)} /></td>
+      ${useBasis ? `<td><input type="number" min="0" step="any" data-reb-basis="${i}" placeholder="0"${bas(i)} /></td>` : ""}
+    </tr>`).join("");
+  if (!keepValues) $("#rebalOutput").hidden = true;   // a fresh target invalidates old trades
+  showRebalError(null);
+}
+
+function showRebalError(msg) {
+  const el = $("#rebalError");
+  el.hidden = !msg;
+  el.textContent = msg || "";
+}
+
+async function computeRebalance() {
+  if (!state.last) return;
+  const assets = state.rebalAssets || [];
+  const values = assets.map((_, i) => Number($(`[data-reb-value="${i}"]`)?.value) || 0);
+  if (values.every((v) => v <= 0) && (Number($("#rebalCash").value) || 0) <= 0) {
+    return showRebalError("Enter your current holdings (or some new cash) to rebalance.");
+  }
+  // Target weights, in the same asset order as the holdings form.
+  const wByAsset = Object.fromEntries(state.last.data.allocation.map((a) => [a.asset, a.weight]));
+  const body = {
+    assets,
+    target_weights: assets.map((a) => wByAsset[a]),
+    current_values: values,
+    new_cash: Number($("#rebalCash").value) || 0,
+    band: (Number($("#rebalBand").value) || 0) / 100,
+  };
+  if ($("#rebalUseBasis").checked) {
+    body.cost_basis = assets.map((_, i) => Number($(`[data-reb-basis="${i}"]`)?.value) || 0);
+  }
+  showRebalError(null);
+  try {
+    const res = await fetch("/api/rebalance", {
+      method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body),
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(formatError(data.detail));
+    state.last.rebalance = data;
+    renderRebalanceResult(data);
+  } catch (e) {
+    showRebalError(e.message || "Could not compute the trades.");
+  }
+}
+
+function renderRebalanceResult(d) {
+  $("#rebalOutput").hidden = false;
+  const money = (x) => (x == null ? "—" : Number(x).toLocaleString(undefined, { maximumFractionDigits: 0 }));
+  $("#rebalSummary").textContent =
+    `Total to allocate: ${money(d.total_value)} (${money(d.invested_value)} held` +
+    (d.new_cash > 0 ? ` + ${money(d.new_cash)} new cash` : "") + `) · no-trade band ${pct(d.band, 1)}`;
+
+  // Current vs target weights (context bar).
+  const t = themeColors();
+  makeChart("rebalChart", {
+    type: "bar",
+    data: { labels: d.current.map((c) => c.asset), datasets: [
+      { label: "Current", data: d.current.map((c) => (c.weight == null ? 0 : c.weight * 100)), backgroundColor: t.text },
+      { label: "Target", data: d.target.map((c) => c.weight * 100), backgroundColor: t.accent },
+    ] },
+    options: { maintainAspectRatio: false,
+      scales: { y: { title: { display: true, text: "Weight (%)" }, suggestedMin: 0 } },
+      plugins: { legend: { labels: { boxWidth: 10 } },
+        tooltip: { callbacks: { label: (c) => `${c.dataset.label}: ${c.raw.toFixed(1)}%` } } } },
+  });
+
+  // Comparison table across the available strategies. The "saves" figure is derived from
+  // the same rounded numbers shown, so full − this always matches on screen.
+  const fullGain = (d.strategies.find((x) => x.key === "full") || {}).realized_gain;
+  const gain = (s) => (s.realized_gain == null ? "—" : money(s.realized_gain));
+  const saves = (s) => {
+    if (s.key === "full" || s.realized_gain == null || fullGain == null) return "";
+    const save = Math.round(fullGain) - Math.round(s.realized_gain);
+    return save > 0 ? ` <span class="up">(saves ${money(save)})</span>` : "";
+  };
+  $("#rebalCompare").innerHTML =
+    `<tr><th>Strategy</th><th title="Number of assets traded">Trades</th>
+      <th title="Value sold">Sold</th><th title="Total traded / total value">Turnover</th>
+      <th title="Estimated realised capital gain (average cost)">Realised gain</th>
+      <th title="Largest gap from target after the trades">Residual drift</th></tr>` +
+    d.strategies.map((s) => `<tr><td><b>${esc(s.label)}</b></td>
+      <td>${s.n_trades}</td><td>${money(s.sold_value)}</td>
+      <td>${s.turnover_pct == null ? "—" : pct(s.turnover_pct, 1)}</td>
+      <td>${gain(s)}${saves(s)}</td>
+      <td>${pct(s.max_residual_drift, 1)}</td></tr>`).join("");
+
+  // Strategy switcher → which strategy's trade list is shown.
+  $("#rebalStrategyTabs").innerHTML = d.strategies.map((s, i) =>
+    `<button data-strat="${s.key}" aria-selected="${i === 0}" title="${esc(STRATEGY_INFO[s.key] || "")}">${esc(s.label)}</button>`).join("");
+  $$("#rebalStrategyTabs button").forEach((b) => (b.onclick = () => showRebalStrategy(d, b.dataset.strat)));
+  showRebalStrategy(d, d.strategies[0].key);
+
+  $("#rebalNotes").textContent = (d.notes || []).join(" ");
+}
+
+function showRebalStrategy(d, key) {
+  const s = d.strategies.find((x) => x.key === key) || d.strategies[0];
+  $$("#rebalStrategyTabs button").forEach((b) => b.setAttribute("aria-selected", b.dataset.strat === s.key));
+  const money = (x) => Number(x).toLocaleString(undefined, { maximumFractionDigits: 0 });
+  const cls = { buy: "trade-buy", sell: "trade-sell", hold: "trade-hold" };
+  const verb = { buy: "Buy", sell: "Sell", hold: "Hold" };
+  const rows = s.trades.map((tr) => `<tr class="${cls[tr.action]}">
+    <td>${esc(tr.asset)}</td>
+    <td>${verb[tr.action]}</td>
+    <td>${tr.action === "hold" ? "—" : money(tr.amount)}</td>
+    <td>${tr.from_weight == null ? "—" : pct(tr.from_weight, 1)} → ${tr.to_weight == null ? "—" : pct(tr.to_weight, 1)}</td>
+  </tr>`).join("");
+  $("#rebalTrades").innerHTML =
+    `<tr><th>Asset</th><th>Action</th><th>Amount</th><th>Weight (from → to)</th></tr>` + rows;
+}
+
+// Forward projection: a hypothetical block-bootstrap simulation of the optimised portfolio,
+// shown strictly as a RANGE (percentile fan) — never a point forecast. Lazy: fetched only
+// when the Projection tab is opened, and recomputed when the horizon changes. Not advice.
+async function loadProjection() {
+  if (!state.last) return;
+  const horizon = Number($("#projHorizon").value) || 1;
+  $("#projSummary").textContent = "Simulating…";
+  $("#projNotes").textContent = "";
+  try {
+    const body = { ...state.last.request, horizon_years: horizon, interval: 0.8 };
+    const res = await fetch("/api/project", {
+      method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body),
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(formatError(data.detail));
+    state.last.projection = data;
+    renderProjection(data);
+  } catch (e) {
+    $("#projSummary").textContent = "";
+    $("#projNotes").textContent = e.message || "Could not run the projection.";
+  }
+}
+
+function renderProjection(d) {
+  if (!d.bands || !d.bands.p50) {
+    $("#projSummary").textContent = "";
+    $("#projNotes").textContent = (d.notes || []).join(" ") || "Not enough history to project.";
+    charts["projChart"]?.destroy();
+    return;
+  }
+  const t = themeColors();
+  const labels = d.months.map((m) => (m === 0 ? "Now" : `${m}m`));
+  // Nested bands via Chart.js fill-to-target: p95→p5 (outer, light), p75→p25 (inner), median on top.
+  makeChart("projChart", {
+    type: "line",
+    data: { labels, datasets: [
+      { label: "", data: d.bands.p5, borderColor: "transparent", pointRadius: 0, fill: false },
+      { label: "90% range (5–95%)", data: d.bands.p95, borderColor: "transparent",
+        backgroundColor: "rgb(36 86 214 / 0.14)", pointRadius: 0, fill: { target: 0 } },
+      { label: "", data: d.bands.p25, borderColor: "transparent", pointRadius: 0, fill: false },
+      { label: "Middle 50% (25–75%)", data: d.bands.p75, borderColor: "transparent",
+        backgroundColor: "rgb(36 86 214 / 0.28)", pointRadius: 0, fill: { target: 2 } },
+      { label: "Median path", data: d.bands.p50, borderColor: t.accent, borderWidth: 2, pointRadius: 0, fill: false },
+    ] },
+    options: { maintainAspectRatio: false, interaction: { mode: "index", intersect: false },
+      scales: { x: { ticks: { maxTicksLimit: 8 } },
+        y: { title: { display: true, text: "Hypothetical value (start = 100)" } } },
+      plugins: { legend: { labels: { boxWidth: 10, filter: (i) => i.text } },
+        tooltip: { callbacks: { label: (c) => (c.dataset.label ? `${c.dataset.label}: ${c.raw == null ? "—" : c.raw.toFixed(1)}` : null) } } } },
+  });
+
+  const term = d.terminal, hz = d.horizon_years === 1 ? "1-year" : `${d.horizon_years}-year`;
+  $("#projSummary").innerHTML =
+    `Starting from <b>100</b> today, the middle <b>${Math.round(d.interval * 100)}%</b> of simulated ${hz} ` +
+    `outcomes ranged from <b>${term.lo}</b> to <b>${term.hi}</b> (median <b>${term.median}</b>).`;
+  $("#projNotes").textContent = (d.notes || []).join(" ");
+}
+
 // ------------------------------------------------------------------ downloads
 
 function downloadFile(name, text) {
@@ -556,6 +756,20 @@ function downloadResults() {
       const pd = e.portfolio.available ? e.portfolio.portfolio.max_drawdown : "";
       lines.push(`${csvCell(e.label)},${md},${pd}`);
     });
+  }
+  const rb = state.last.rebalance;
+  if (rb && rb.strategies) {
+    lines.push("", "rebalance_strategy,trades,sold_value,turnover_pct,realized_gain,max_residual_drift");
+    rb.strategies.forEach((s) => lines.push(
+      `${csvCell(s.label)},${s.n_trades},${s.sold_value},${s.turnover_pct},${s.realized_gain ?? ""},${s.max_residual_drift}`));
+  }
+  const pj = state.last.projection;
+  if (pj && pj.terminal && pj.terminal.median != null) {
+    const iv = Math.round(pj.interval * 100);
+    lines.push("", `projection_${pj.horizon_years}yr (hypothetical simulation; start=100),value`,
+      `median,${pj.terminal.median}`,
+      `interval_${iv}pct_low,${pj.terminal.lo}`,
+      `interval_${iv}pct_high,${pj.terminal.hi}`);
   }
   downloadFile("portfolio-analysis.csv", lines.join("\n"));
 }

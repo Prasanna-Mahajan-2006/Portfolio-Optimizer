@@ -124,7 +124,14 @@ button.primary kbd { margin-left: 6px; }
   padding: 10px 8px; font-size: 14px; font-weight: 600; color: var(--muted); cursor: pointer; white-space: nowrap; }
 .rtabs button:hover { color: var(--text); }
 .rtabs button[aria-selected="true"] { color: var(--accent); border-bottom-color: var(--accent); }
-@media (max-width: 520px) { .rtabs button { font-size: 12px; padding: 9px 4px; } }
+/* On phones the tab strip is replaced by a dropdown (top-left of the results). */
+.rtab-select { display: none; margin: 4px 0 16px; padding: 9px 12px; width: auto; min-width: 60%;
+  max-width: 100%; border: 1px solid var(--border); border-radius: 8px; background: var(--surface);
+  color: var(--text); font: inherit; font-weight: 600; }
+@media (max-width: 520px) {
+  .rtabs { display: none; }
+  .rtab-select { display: block; }
+}
 
 .table { width: 100%; border-collapse: collapse; font-size: 13px; margin-top: 10px; font-variant-numeric: tabular-nums; }
 .table th, .table td { padding: 5px 6px; border-bottom: 1px solid var(--border); text-align: right; }
@@ -161,6 +168,33 @@ button.primary kbd { margin-left: 6px; }
 .stress-stats .stress { color: var(--bad); }
 .stress-stats .muted { color: var(--muted); }
 #stressIntro code { font-size: 12px; background: rgb(127 127 127 / 0.12); padding: 1px 4px; border-radius: 4px; }
+
+/* minimum-trade / tax-aware rebalancing */
+.rebalance-form { margin-top: 8px; }
+.rebalance-holdings input { width: 100%; box-sizing: border-box; border: 1px solid var(--border);
+  border-radius: 6px; padding: 5px 7px; background: var(--surface); color: var(--text); font: inherit;
+  text-align: right; font-variant-numeric: tabular-nums; }
+.rebalance-form .grid2 { margin-top: 10px; }
+#rebalRun { width: auto; margin-top: 12px; padding: 9px 18px; }
+#rebalOutput { margin-top: 18px; border-top: 1px solid var(--border); padding-top: 14px; }
+.rebalance-compare th, .rebalance-compare td { font-variant-numeric: tabular-nums; }
+.rebalance-compare .up { color: var(--good); font-size: 12px; }
+.strategy-switch { display: flex; flex-wrap: wrap; gap: 6px; margin: 16px 0 4px; }
+.strategy-switch button { border: 1px solid var(--border); background: transparent; color: var(--muted);
+  padding: 6px 12px; border-radius: 999px; font-size: 13px; font-weight: 600; cursor: pointer; }
+.strategy-switch button:hover { color: var(--text); }
+.strategy-switch button[aria-selected="true"] { color: #fff; background: var(--accent); border-color: var(--accent); }
+.rebalance-trades .trade-buy td:nth-child(2) { color: var(--good); font-weight: 600; }
+.rebalance-trades .trade-sell td:nth-child(2) { color: var(--bad); font-weight: 600; }
+.rebalance-trades .trade-hold td { color: var(--muted); }
+
+/* forward projection (hypothetical simulation) */
+.proj-warn { font-size: 13px; line-height: 1.5; margin: 6px 0 12px; padding: 10px 12px;
+  border-left: 3px solid var(--bad); background: rgb(180 35 24 / 0.06); border-radius: 0 6px 6px 0; }
+.proj-controls { margin: 4px 0 10px; }
+.proj-controls label { font-size: 13px; color: var(--muted); display: inline-flex; gap: 8px; align-items: center; }
+.proj-controls select { border: 1px solid var(--border); border-radius: 6px; padding: 6px 9px;
+  background: var(--surface); color: var(--text); font: inherit; }
 
 .assumptions { color: var(--muted); font-size: 12px; margin-top: 16px; }
 .footer { color: var(--muted); font-size: 12px; text-align: center; padding: 10px 20px 30px; max-width: 900px; margin: 0 auto; }

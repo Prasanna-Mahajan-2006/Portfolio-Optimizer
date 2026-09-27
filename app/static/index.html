@@ -5,9 +5,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>WeightWise</title>
   <meta name="description" content="Educational mean-variance portfolio analysis on historical data." />
-  <link rel="stylesheet" href="/styles.css?v=0.5.1" />
+  <link rel="stylesheet" href="/styles.css?v=0.7.3" />
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js" defer></script>
-  <script src="/app.js?v=0.5.1" defer></script>
+  <script src="/app.js?v=0.7.3" defer></script>
 </head>
 <body>
   <header class="topbar">
@@ -118,7 +118,17 @@
           <button role="tab" data-rtab="primary" aria-selected="true">Primary analysis</button>
           <button role="tab" data-rtab="diversification" aria-selected="false">Diversification</button>
           <button role="tab" data-rtab="stress" aria-selected="false">Stress tests</button>
+          <button role="tab" data-rtab="rebalance" aria-selected="false">Rebalance</button>
+          <button role="tab" data-rtab="projection" aria-selected="false">Projection</button>
         </div>
+        <!-- Mobile: the tab strip is replaced by this dropdown (see styles.css). -->
+        <select id="rtabSelect" class="rtab-select" aria-label="Results section">
+          <option value="primary">Primary analysis</option>
+          <option value="diversification">Diversification</option>
+          <option value="stress">Stress tests</option>
+          <option value="rebalance">Rebalance</option>
+          <option value="projection">Projection</option>
+        </select>
 
         <!-- Primary analysis: the core optimization outputs -->
         <div class="result-pane" data-rpane="primary">
@@ -178,9 +188,71 @@
           </div>
         </div>
 
+        <!-- Rebalance: least-disruptive trades to reach the target above -->
+        <div class="result-pane" data-rpane="rebalance" hidden>
+          <div class="cards">
+            <article class="card wide">
+              <h3>Getting to this target from what you hold</h3>
+              <p class="hint">Enter what you currently hold in each asset (in your portfolio's currency).
+                The tool works out the trades to reach the allocation above — the one you just optimised —
+                and compares ways to do it with the fewest trades or the least realised gain.</p>
+
+              <form id="rebalForm" class="rebalance-form">
+                <div class="scroll">
+                  <table class="table rebalance-holdings" id="rebalHoldings"></table>
+                </div>
+                <label class="check"><input type="checkbox" id="rebalUseBasis" />
+                  Add cost basis for a realised-gain estimate</label>
+                <div class="grid2">
+                  <label>New cash to add (optional)<input type="number" id="rebalCash" min="0" step="any" value="0" /></label>
+                  <label>No-trade band (%)<input type="number" id="rebalBand" min="0" max="50" step="0.5" value="5" /></label>
+                </div>
+                <button type="submit" class="primary" id="rebalRun">Compute trades</button>
+                <p class="error" id="rebalError" role="alert" hidden></p>
+              </form>
+
+              <div id="rebalOutput" hidden>
+                <p class="meta" id="rebalSummary"></p>
+                <div class="chartbox short"><canvas id="rebalChart"></canvas></div>
+                <div class="scroll"><table class="table rebalance-compare" id="rebalCompare"></table></div>
+                <div class="strategy-switch" id="rebalStrategyTabs" role="tablist" aria-label="Rebalancing strategy"></div>
+                <div class="scroll"><table class="table rebalance-trades" id="rebalTrades"></table></div>
+                <p class="hint" id="rebalNotes"></p>
+              </div>
+            </article>
+          </div>
+        </div>
+
+        <!-- Projection: hypothetical forward range (block-bootstrap simulation) -->
+        <div class="result-pane" data-rpane="projection" hidden>
+          <div class="cards">
+            <article class="card wide" id="projCard">
+              <h3>A look ahead — a range of outcomes, not a prediction</h3>
+              <p class="proj-warn">This is a <b>hypothetical simulation</b>, not a forecast. It resamples <i>your
+                own</i> uploaded history to sketch many possible paths, and assumes the future resembles the past —
+                which it won't. The shaded bands show historical volatility only; real results can fall outside
+                them. Not investment advice, and not a performance claim.</p>
+              <div class="proj-controls">
+                <label>Horizon
+                  <select id="projHorizon">
+                    <option value="1" selected>1 year</option>
+                    <option value="2">2 years</option>
+                    <option value="3">3 years</option>
+                  </select>
+                </label>
+              </div>
+              <p class="meta" id="projSummary"></p>
+              <div class="chartbox"><canvas id="projChart"></canvas></div>
+              <p class="hint" id="projNotes"></p>
+            </article>
+          </div>
+        </div>
+
         <p class="assumptions">
-          Assumptions: expected returns are historical averages (noisy and unreliable as forecasts); constant weights
-          rebalanced every period; no taxes, fees, slippage or currency effects. Figures are hypothetical and for education only.
+          <b>Assumptions &amp; disclaimers.</b> All figures are hypothetical and for education only — not investment,
+          tax or legal advice, nor a recommendation. Estimates use historical data (no taxes, fees or slippage); past
+          performance does not indicate future results. See the <a href="/legal">full disclaimer</a> for the
+          methodology, rebalancing, tax-estimate and projection caveats.
         </p>
       </div>
     </section>
