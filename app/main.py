@@ -22,7 +22,7 @@ DISCLAIMER_VERSION = "2026-09-27.1"
 MAX_CSV_CHARS = 2_000_000
 MAX_UPLOAD_B64 = 20_000_000  # ~15 MB binary per uploaded file (e.g. a Bhavcopy zip)
 
-app = FastAPI(title="WeightWise", version="0.1.0", docs_url="/api/docs")
+app = FastAPI(title="WiseFolio", version="0.1.0", docs_url="/api/docs")
 
 # Named stress tests read a LOCAL historical reference (NSE/niftyindices data). Serving
 # that data publicly is a licensing question (see COMPLIANCE.md §5), so the feature is
@@ -35,10 +35,10 @@ STRESS_REFERENCE_ENABLED = _REF_ENV or _REF_MARKER
 REFERENCE = data.load_reference() if STRESS_REFERENCE_ENABLED else {}
 
 if STRESS_REFERENCE_ENABLED and REFERENCE:
-    print(f"[WeightWise] Historical stress reference ENABLED - serving {len(REFERENCE)} local series. "
+    print(f"[WiseFolio] Historical stress reference ENABLED - serving {len(REFERENCE)} local series. "
           "Confirm you have the right to display this data before any PUBLIC deployment.")
 elif data.reference_present() and not STRESS_REFERENCE_ENABLED:
-    print("[WeightWise] Reference data found but the named stress tests are DISABLED "
+    print("[WiseFolio] Reference data found but the named stress tests are DISABLED "
           "(deployment-safe default). To turn them on locally, create app/reference/.enabled "
           "or set ENABLE_STRESS_REFERENCE=1 - only where you may display this data.")
 
@@ -292,6 +292,11 @@ def landing():
 @app.get("/tool")
 def tool():
     return FileResponse(STATIC / "index.html")
+
+
+@app.get("/results")
+def results_guide():
+    return FileResponse(STATIC / "results.html")
 
 
 @app.get("/how")

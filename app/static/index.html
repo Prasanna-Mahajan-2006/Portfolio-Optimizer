@@ -3,18 +3,26 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>WeightWise</title>
+  <title>WiseFolio</title>
   <meta name="description" content="Educational mean-variance portfolio analysis on historical data." />
-  <link rel="stylesheet" href="/styles.css?v=0.7.4" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Space+Mono:wght@400;700&display=swap" />
+  <link rel="stylesheet" href="/styles.css?v=0.12.0" />
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js" defer></script>
-  <script src="/app.js?v=0.7.4" defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.2/dist/jspdf.umd.min.js" defer></script>
+  <script src="/app.js?v=0.10.0" defer></script>
 </head>
 <body>
   <header class="topbar">
-    <div class="brand"><a href="/" style="color:inherit;text-decoration:none">WeightWise</a> <span class="tag">Educational tool</span></div>
+    <div class="brand">
+      <span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><rect x="3" y="13" width="4" height="8" rx="1.2" fill="#c3f04b"/><rect x="10" y="8" width="4" height="13" rx="1.2" fill="#c3f04b"/><rect x="17" y="3" width="4" height="18" rx="1.2" fill="#c3f04b"/></svg></span>
+      <a href="/" style="color:inherit;text-decoration:none">WiseFolio</a> <span class="tag">EDU</span>
+    </div>
     <div class="navwrap">
       <nav class="seg" aria-label="Pages">
         <a href="/" class="seg-btn">Home</a>
+        <a href="/results" class="seg-btn">Results Guide</a>
         <a href="/how" class="seg-btn">How it works</a>
       </nav>
       <a class="nav-legal" href="/legal">Disclaimer</a>
@@ -101,6 +109,14 @@
 
     <!-- ======================= RESULTS PANEL ======================= -->
     <section class="panel results" aria-label="Results" aria-live="polite">
+      <!-- Top-level tool view: Analysis vs Rebalance. Rebalance needs extra input (your current
+           holdings), so it lives in its own tab, fed by the target the last analysis produced. -->
+      <div class="view-tabs" role="tablist" aria-label="Tool view">
+        <button role="tab" data-view="analysis" aria-selected="true">Analysis</button>
+        <button role="tab" data-view="rebalance" aria-selected="false">Rebalance</button>
+      </div>
+
+      <div class="tool-view" data-view="analysis">
       <div class="empty" id="empty">
         <h2><span class="step">3</span> Results</h2>
         <p>Pick your data and objective, then run the analysis. Results appear here.</p>
@@ -109,7 +125,11 @@
       <div id="output" hidden>
         <div class="results-head">
           <h2><span class="step">3</span> Results</h2>
-          <button class="ghost" id="download">Download CSV</button>
+          <div class="results-actions">
+            <button class="ghost" id="gotoRebal">Rebalance →</button>
+            <button class="ghost" id="download">Download CSV</button>
+            <button class="ghost" id="downloadPdf">Download PDF</button>
+          </div>
         </div>
         <p class="meta" id="period"></p>
         <ul class="warnings" id="warnings"></ul>
@@ -118,7 +138,6 @@
           <button role="tab" data-rtab="primary" aria-selected="true">Primary analysis</button>
           <button role="tab" data-rtab="diversification" aria-selected="false">Diversification</button>
           <button role="tab" data-rtab="stress" aria-selected="false">Stress tests</button>
-          <button role="tab" data-rtab="rebalance" aria-selected="false">Rebalance</button>
           <button role="tab" data-rtab="projection" aria-selected="false">Projection</button>
         </div>
         <!-- Mobile: the tab strip is replaced by this dropdown (see styles.css). -->
@@ -126,7 +145,6 @@
           <option value="primary">Primary analysis</option>
           <option value="diversification">Diversification</option>
           <option value="stress">Stress tests</option>
-          <option value="rebalance">Rebalance</option>
           <option value="projection">Projection</option>
         </select>
 
@@ -196,41 +214,6 @@
           </div>
         </div>
 
-        <!-- Rebalance: least-disruptive trades to reach the target above -->
-        <div class="result-pane" data-rpane="rebalance" hidden>
-          <div class="cards">
-            <article class="card wide">
-              <h3>Getting to this target from what you hold</h3>
-              <p class="hint">Enter what you currently hold in each asset (in your portfolio's currency).
-                The tool works out the trades to reach the allocation above — the one you just optimised —
-                and compares ways to do it with the fewest trades or the least realised gain.</p>
-
-              <form id="rebalForm" class="rebalance-form">
-                <div class="scroll">
-                  <table class="table rebalance-holdings" id="rebalHoldings"></table>
-                </div>
-                <label class="check"><input type="checkbox" id="rebalUseBasis" />
-                  Add cost basis for a realised-gain estimate</label>
-                <div class="grid2">
-                  <label>New cash to add (optional)<input type="number" id="rebalCash" min="0" step="any" value="0" /></label>
-                  <label>No-trade band (%)<input type="number" id="rebalBand" min="0" max="50" step="0.5" value="5" /></label>
-                </div>
-                <button type="submit" class="primary" id="rebalRun">Compute trades</button>
-                <p class="error" id="rebalError" role="alert" hidden></p>
-              </form>
-
-              <div id="rebalOutput" hidden>
-                <p class="meta" id="rebalSummary"></p>
-                <div class="chartbox short"><canvas id="rebalChart"></canvas></div>
-                <div class="scroll"><table class="table rebalance-compare" id="rebalCompare"></table></div>
-                <div class="strategy-switch" id="rebalStrategyTabs" role="tablist" aria-label="Rebalancing strategy"></div>
-                <div class="scroll"><table class="table rebalance-trades" id="rebalTrades"></table></div>
-                <p class="hint" id="rebalNotes"></p>
-              </div>
-            </article>
-          </div>
-        </div>
-
         <!-- Projection: hypothetical forward range (block-bootstrap simulation) -->
         <div class="result-pane" data-rpane="projection" hidden>
           <div class="cards">
@@ -262,6 +245,56 @@
           performance does not indicate future results. See the <a href="/legal">full disclaimer</a> for the
           methodology, rebalancing, tax-estimate and projection caveats.
         </p>
+      </div>
+      </div><!-- /tool-view analysis -->
+
+      <!-- ===== REBALANCE VIEW — its own tab, fed by the target from the last analysis ===== -->
+      <div class="tool-view" data-view="rebalance" hidden>
+        <div class="results-head">
+          <h2><span class="step">↻</span> Rebalance to your target</h2>
+          <button class="ghost" id="rebalBack">← Back to analysis</button>
+        </div>
+        <p class="meta" id="rebalNeedsRun">Run an analysis first — the rebalancer works from the target allocation it
+          produces. <a href="#" id="rebalToAnalysis">Go to Analysis</a>, run it, then come back here.</p>
+        <div id="rebalReady" hidden>
+          <div class="cards">
+            <article class="card wide">
+              <h3>Getting to this target from what you hold</h3>
+              <p class="hint">Enter what you currently hold in each asset (in your portfolio's currency). The tool works
+                out the trades to reach the allocation from your last analysis — the one you just optimised — and
+                compares ways to do it with the fewest trades or the least realised gain.</p>
+
+              <form id="rebalForm" class="rebalance-form">
+                <div class="scroll">
+                  <table class="table rebalance-holdings" id="rebalHoldings"></table>
+                </div>
+                <label class="check"><input type="checkbox" id="rebalUseBasis" />
+                  Add cost basis for a realised-gain estimate</label>
+                <div class="grid2">
+                  <label>New cash to add (optional)<input type="number" id="rebalCash" min="0" step="any" value="0" /></label>
+                  <label>No-trade band (%)<input type="number" id="rebalBand" min="0" max="50" step="0.5" value="5" /></label>
+                </div>
+                <button type="submit" class="primary" id="rebalRun">Compute trades</button>
+                <p class="error" id="rebalError" role="alert" hidden></p>
+              </form>
+
+              <div id="rebalOutput" hidden>
+                <p class="meta" id="rebalSummary"></p>
+                <div class="chartbox short"><canvas id="rebalChart"></canvas></div>
+                <div class="scroll"><table class="table rebalance-compare" id="rebalCompare"></table></div>
+                <div class="strategy-switch" id="rebalStrategyTabs" role="tablist" aria-label="Rebalancing strategy"></div>
+                <div class="scroll"><table class="table rebalance-trades" id="rebalTrades"></table></div>
+                <p class="hint" id="rebalNotes"></p>
+              </div>
+
+              <p class="assumptions">
+                <b>Not tax advice.</b> Any realised-gain figure is an illustrative average-cost estimate that ignores
+                tax lots, holding period and costs. These trades are the arithmetic to reach a target <i>you</i> chose —
+                never a recommendation to buy or sell. See the <a href="/legal">full disclaimer</a>.
+              </p>
+            </article>
+          </div>
+        </div>
       </div>
     </section>
   </main>

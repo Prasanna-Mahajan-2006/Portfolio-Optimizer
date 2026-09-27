@@ -1,4 +1,4 @@
-# Product Plan — WeightWise
+# Product Plan — WiseFolio
 
 ## 1. Positioning
 

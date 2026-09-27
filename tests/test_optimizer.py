@@ -464,9 +464,12 @@ def test_tickers_source_removed():
 def test_pages_served():
     assert client.get("/").status_code == 200  # landing
     assert client.get("/tool").status_code == 200  # optimizer
+    assert client.get("/results").status_code == 200  # results guide
     assert client.get("/how").status_code == 200  # how-it-works
     assert client.get("/legal").status_code == 200
-    assert b"Launch the optimizer" in client.get("/").content
+    assert b"WiseFolio" in client.get("/").content
+    assert b"Try the demo" in client.get("/").content
+    assert b"Results guide" in client.get("/results").content
     assert b"How it works" in client.get("/how").content
 
 

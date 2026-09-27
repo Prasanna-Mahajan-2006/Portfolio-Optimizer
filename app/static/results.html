@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Results Guide — WiseFolio</title>
+  <meta name="description" content="A field guide to every result WiseFolio produces — the five result tabs and what each number, chart and metric actually means." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Space+Mono:wght@400;700&display=swap" />
+  <link rel="stylesheet" href="/styles.css?v=0.12.0" />
+</head>
+<body class="landing">
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><rect x="3" y="13" width="4" height="8" rx="1.2" fill="#c3f04b"/><rect x="10" y="8" width="4" height="13" rx="1.2" fill="#c3f04b"/><rect x="17" y="3" width="4" height="18" rx="1.2" fill="#c3f04b"/></svg></span>
+      <a href="/" style="color:inherit;text-decoration:none">WiseFolio</a> <span class="tag">EDU</span>
+    </div>
+    <div class="navwrap">
+      <nav class="seg" aria-label="Pages">
+        <a href="/" class="seg-btn">Home</a>
+        <a href="/results" class="seg-btn active" aria-current="page">Results Guide</a>
+        <a href="/how" class="seg-btn">How it works</a>
+      </nav>
+      <a class="nav-legal" href="/legal">Disclaimer</a>
+    </div>
+  </header>
+
+  <section class="hero">
+    <div class="hero-inner">
+      <h1 class="grad">Results guide</h1>
+      <p class="lead">Ran the tool and not sure what you're looking at? This is a field guide to every screen it
+        produces — the five result tabs, and what each number, chart and colour actually means.</p>
+    </div>
+  </section>
+
+  <!-- THE FIVE RESULT TABS -->
+  <section class="section">
+    <div class="section-head">
+      <span class="eyebrow">The five tabs</span>
+      <h2 class="section-title">What lives in each result tab</h2>
+    </div>
+    <p class="how-lead">After you run an analysis, the results are split into five tabs so you're not scrolling
+      forever. Here's the job of each one.</p>
+    <div class="how-grid">
+      <div class="how-card"><b>1 · Primary analysis</b>
+        <p>The core answer: your optimised <i>weights</i>, each holding's <i>risk share</i>, and headline
+          metrics (return, volatility, Sharpe, drawdown, VaR/CVaR) — always shown next to a plain equal-weight
+          baseline. Plus the efficient frontier and a hypothetical growth-of-1 chart.</p></div>
+      <div class="how-card"><b>2 · Diversification</b>
+        <p>A correlation heatmap, and the crash-regime diagnostic: how tightly your holdings move together in
+          calm periods versus during the worst drawdowns — because diversification tends to fade in a crash.</p></div>
+      <div class="how-card"><b>3 · Stress tests</b>
+        <p>Your optimised mix replayed through three real crashes (2008 · March 2020 · 2022) using the price
+          history you uploaded, with an optional NIFTY 50 overlay. Only the windows your data covers light up.</p></div>
+      <div class="how-card"><b>4 · Rebalance</b>
+        <p>Enter what you currently hold and the tool computes the trades to reach the target above — comparing
+          the fewest-trades path, the least-realised-gain path, and an add-cash-only path.</p></div>
+      <div class="how-card"><b>5 · Projection</b>
+        <p>A <i>range</i> of hypothetical one-year outcomes drawn by resampling your own history — a percentile
+          fan, never a single number and never a forecast.</p></div>
+      <div class="how-card"><b>Export</b>
+        <p>The <b>Download CSV</b> button saves the allocation, metrics and rebalancing plan, with the disclaimer
+          attached — so the numbers never travel without their caveats.</p></div>
+    </div>
+  </section>
+
+  <!-- EVERY NUMBER EXPLAINED -->
+  <section class="section alt">
+    <div class="section-head">
+      <span class="eyebrow">The glossary</span>
+      <h2 class="section-title">Every number, explained</h2>
+    </div>
+    <dl class="how-glossary">
+      <div><dt>Allocation (weights)</dt><dd>How much of your money goes into each holding — the tool's main answer. They always add up to 100%.</dd></div>
+      <div><dt>Risk share</dt><dd>How much of the portfolio's total wobble comes from each holding. A small position in a jumpy stock can carry a big risk share.</dd></div>
+      <div><dt>Expected return</dt><dd>The average yearly return implied by your history for the chosen mix. Backward-looking — a description of the past, not a promise.</dd></div>
+      <div><dt>Volatility</dt><dd>How bumpy the ride is — bigger means larger swings up and down.</dd></div>
+      <div><dt>Sharpe ratio</dt><dd>Growth earned per unit of bumpiness, above the risk-free rate. Higher is better; it rewards smooth gains over wild ones.</dd></div>
+      <div><dt>Max drawdown</dt><dd>The worst peak-to-bottom drop over the period — the stomach test.</dd></div>
+      <div><dt>Value-at-Risk (VaR / CVaR)</dt><dd>A sense of a bad day — roughly how much you might be down on an unusually poor day, and the average of the worst days (CVaR).</dd></div>
+      <div><dt>Efficient frontier</dt><dd>A menu of the best possible mixes: for each level of risk, the highest return you could have got. Your portfolio is plotted on it, next to the individual assets and the equal-weight point.</dd></div>
+      <div><dt>Growth of 1 (hypothetical)</dt><dd>What one unit of money would have done over the period under a constant, rebalanced version of the mix — drawn against the equal-weight baseline so you can see if the effort paid off.</dd></div>
+      <div><dt>Correlation</dt><dd>Whether two holdings tend to move together. Low or opposite movers are what give real diversification. Red = move together, pale = move apart.</dd></div>
+      <div><dt>Correlation in a downturn</dt><dd>The catch: in a crash, things that normally drift apart often fall together, so correlations climb toward 1 exactly when you most need the cushion. Shown as a line over time and a "normal vs worst drawdowns" comparison.</dd></div>
+      <div><dt>Rebalancing trades</dt><dd>The buys and sells to move from what you hold to the target — with a no-trade band (fewest trades), a least-realised-gain path, and an add-cash-only path. Arithmetic toward the target <i>you</i> chose, never a suggestion to buy or sell.</dd></div>
+      <div><dt>Realised gain (estimate)</dt><dd>An illustrative average-cost figure of the capital gain a rebalance would realise, if you enter cost basis. A rough estimate to compare paths — <b>not</b> tax advice.</dd></div>
+      <div><dt>Projection fan</dt><dd>Shaded bands showing where the middle 50% and 90% of simulated one-year paths landed, with the median. The band <i>is</i> the "confidence" — its width is your history's volatility, not a prediction.</dd></div>
+    </dl>
+  </section>
+
+  <!-- READING THE CHARTS -->
+  <section class="section">
+    <div class="section-head">
+      <span class="eyebrow">From chart to takeaway</span>
+      <h2 class="section-title">How to read the pictures</h2>
+    </div>
+    <div class="how-grid">
+      <div class="how-card"><b>KPI tiles vs the baseline</b>
+        <p>Each headline tile carries a small delta against the equal-weight 1/N split. Green means the optimised
+          mix improved that metric; grey/red means the plain baseline did as well or better — a useful reality check.</p></div>
+      <div class="how-card"><b>Where you sit on the frontier</b>
+        <p>If your portfolio dot sits <i>on</i> the curve, the mix is efficient for its risk level. Individual
+          assets scattered below and to the right show what single-name concentration would have cost you.</p></div>
+      <div class="how-card"><b>Growth vs equal weight</b>
+        <p>Two lines: your optimised mix and a plain equal split. A gap that only appears late, or reverses in a
+          crash, tells you more than the final number alone.</p></div>
+      <div class="how-card"><b>Heatmap, at a glance</b>
+        <p>Deep red squares are holdings that move as one — little diversification between them. The paler the
+          grid, the more independent your holdings, and the more the spreading actually helps.</p></div>
+    </div>
+    <div class="how-cta">
+      <a class="btn-primary" href="/tool">Open the tool and try it →</a>
+    </div>
+  </section>
+
+  <footer class="compliance">
+    <p><b>Important:</b> Educational software only. Every figure here is hypothetical and based on historical data
+      you provide — not investment, tax or legal advice, not a recommendation to buy or sell any security, and not a
+      guarantee of future results. Past performance does not indicate future results.
+      <a href="/legal">Full disclaimer &amp; privacy notice.</a></p>
+  </footer>
+</body>
+</html>

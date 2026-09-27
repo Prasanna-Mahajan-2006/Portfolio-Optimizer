@@ -1,4 +1,4 @@
-# WeightWise
+# WiseFolio
 
 > **In one sentence:** an educational web tool that takes a price history *you* provide and shows how
 > the classic portfolio-maths techniques (the ones taught in finance courses and used by institutions)
@@ -7,15 +7,17 @@
 > **It is *not* investment advice.** It never tells you what to buy, sell or hold, never suggests
 > securities, and stores nothing. See [docs/COMPLIANCE.md](docs/COMPLIANCE.md) and the in-app disclaimer.
 
-Built with a FastAPI + NumPy/SciPy backend and a plain HTML/JS frontend (Chart.js loaded from a CDN),
-packaged as a single Docker image. No database, no accounts — every request is computed in memory and thrown away.
+Built with a FastAPI + NumPy/SciPy backend and a plain HTML/JS frontend (Chart.js and jsPDF loaded from a CDN,
+Space Grotesk / Space Mono from Google Fonts, with system-font fallbacks), packaged as a single Docker image.
+No database, no accounts — every request is computed in memory and thrown away.
 
-## The three pages
+## The pages
 
 | URL | What it is |
 |-----|------------|
 | `/` | **Landing** — what the tool does, plus links to download NSE data yourself. |
-| `/how` | **How it works** — a plain-English guide with a glossary of every result. Start here if the finance terms are new to you. |
+| `/how` | **How it works** — a plain-English guide to the idea and how to use it. Start here if the finance terms are new to you. |
+| `/results` | **Results Guide** — a field guide to every result tab and metric the tool produces. |
 | `/tool` | **The optimizer** — pick your data, pick a goal, hit run. |
 
 ## Where the price data comes from
@@ -35,20 +37,22 @@ You bring the data — the tool never fetches live prices. Four ways to feed it 
 ## What you get back
 
 - **Objectives:** max Sharpe · min volatility · risk parity · equal weight (a simple 1/N baseline to compare against)
-- **Results are grouped into tabs** so you're not scrolling forever:
+- The tool has two top-level views: **Analysis** and **Rebalance** (rebalance needs your current holdings, so
+  it's its own tab, reachable from the results header — it works from the target the analysis just produced).
+- **Analysis results are grouped into sub-tabs** so you're not scrolling forever:
   - **Primary analysis** — optimised weights & each asset's risk contribution, expected return / volatility /
     Sharpe, historical CAGR, max drawdown, VaR/CVaR, the efficient frontier, and a growth chart vs equal weight.
   - **Diversification** — a correlation heatmap plus a *correlation-regime diagnostic* (rolling average
     correlation with drawdowns, and a normal-vs-crisis comparison — because correlations spike in a crash).
-  - **Stress tests** — see below (optional, local).
-  - **Rebalance** — enter what you currently hold and the tool computes the trades to reach the optimised target,
-    comparing the *fewest-trades* path (a no-trade band), the *least-realised-gain* path (when you add cost basis),
-    and an *add-cash-only* path (no selling). It's arithmetic toward the target you chose — not a recommendation,
-    and any realised-gain figure is an illustrative average-cost estimate, **not tax advice**.
-  - **Projection** — a *range* of possible future outcomes (default 1 year, adjustable), drawn by resampling your
-    own return history (a block-bootstrap simulation). Shown as a percentile fan (5–95% / 25–75% bands + median),
+  - **Stress tests** — see below (replays your uploaded history through 2008 / 2020 / 2022).
+  - **Projection** — a *range* of possible future outcomes (default 1 year, adjustable up to 3), drawn by resampling
+    your own return history (a block-bootstrap simulation). Shown as a percentile fan (5–95% / 25–75% bands + median),
     **never a single number** — it's a hypothetical simulation, **not a prediction or performance claim**.
-- One-click **CSV export** with the disclaimer attached.
+- **Rebalance** (its own tab) — enter what you currently hold and the tool computes the trades to reach the optimised
+  target, comparing the *fewest-trades* path (a no-trade band), the *least-realised-gain* path (when you add cost
+  basis), and an *add-cash-only* path (no selling). It's arithmetic toward the target you chose — not a recommendation,
+  and any realised-gain figure is an illustrative average-cost estimate, **not tax advice**.
+- One-click export to **CSV or PDF**, with the disclaimer attached.
 
 New to any of these terms? The [`/how`](app/static/how.html) page explains each one in plain language.
 
@@ -127,7 +131,7 @@ Runs as-is on Render, Railway, Fly.io, or Google Cloud Run (they all inject `$PO
 app/optimizer.py   pure maths — estimation, the optimisers, frontier, risk stats (no file/network I/O)
 app/data.py        loads/validates data: demo, CSV, NSE parsers, optional yfinance
 app/main.py        FastAPI routes; also serves the static frontend in app/static
-app/static/        landing.html (/), how.html (/how), index.html (/tool), app.js, styles.css, legal.html
+app/static/        landing.html (/), how.html (/how), results.html (/results), index.html (/tool), app.js, styles.css, legal.html
 docs/              PLAN.md (roadmap), COMPLIANCE.md (legal design)
 tests/             pytest suite
 ```
@@ -139,6 +143,16 @@ tests/             pytest suite
 
 Everything below stays on the "educational calculator" side of the line — no security suggestions, no
 buy/sell/hold, no return promises (see [docs/COMPLIANCE.md](docs/COMPLIANCE.md)).
+
+### v3.1 — WiseFolio rebrand & UI refresh
+- **Renamed to WiseFolio** and restyled to a finance-forward *lime + ink + sage* look (Space Grotesk / Space Mono),
+  with a landing hero whose preview cards (allocation, frontier, growth, correlation) hover around it on desktop
+  and stack on mobile. All hero figures are illustrative examples — no return claims.
+- **New Results Guide page** (`/results`) — a field guide to every result tab and metric; added to the nav.
+- **Rebalance is now its own top-level tab** (it needs your holdings), reachable from the results header and fed by
+  the last analysis — no longer a results sub-tab.
+- **PDF export** alongside CSV — header, key metrics, allocation and the primary charts, with the disclaimer on
+  every page.
 
 ### v3 — rebalancing & a look ahead
 - **Minimum-trade / tax-aware rebalancing** (*Rebalance* tab). Enter your current holdings and get the trades to
@@ -155,8 +169,8 @@ buy/sell/hold, no return promises (see [docs/COMPLIANCE.md](docs/COMPLIANCE.md))
 - **Results split into tabs** (Primary · Diversification · Stress · Rebalance · Projection); on phones the tab
   strip becomes a dropdown. Compliance notes consolidated into one short footer + the full `/legal` page.
 
-### v2 — WeightWise
-- Renamed to **WeightWise**.
+### v2 — WiseFolio
+- Renamed to **WiseFolio**.
 - **Correlation-regime diagnostic** — rolling average correlation vs. drawdowns, plus a normal-vs-crisis
   comparison (diversification tends to fade in a crash).
 - **Named historical stress tests** — replay 2008 / March 2020 / 2022 from a **local, gitignored** reference

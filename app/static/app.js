@@ -45,6 +45,10 @@ async function init() {
   $$(".tabs button").forEach((b) => (b.onclick = () => selectSource(b.dataset.source)));
   $$(".rtabs button").forEach((b) => (b.onclick = () => selectResultTab(b.dataset.rtab)));
   $("#rtabSelect").onchange = (e) => selectResultTab(e.target.value);  // mobile dropdown
+  $$(".view-tabs button").forEach((b) => (b.onclick = () => selectView(b.dataset.view)));
+  $("#gotoRebal").onclick = () => selectView("rebalance");
+  $("#rebalBack").onclick = () => selectView("analysis");
+  $("#rebalToAnalysis").onclick = (e) => { e.preventDefault(); selectView("analysis"); };
   setupUpload();
   setupNseTab("archive");
   setupNseTab("bhavcopy");
@@ -52,6 +56,7 @@ async function init() {
   $("#templateLink").onclick = (e) => { e.preventDefault(); downloadTemplate(); };
   $("#run").onclick = run;
   $("#download").onclick = downloadResults;
+  $("#downloadPdf").onclick = downloadPdf;
   $("#rebalForm").onsubmit = (e) => { e.preventDefault(); computeRebalance(); };
   $("#rebalUseBasis").onchange = () => { if (state.rebalAssets) renderRebalanceSetup(state.last.data.allocation, true); };
   $("#projHorizon").onchange = () => { if (state.last) loadProjection(); };
@@ -80,6 +85,19 @@ function selectResultTab(name) {
   if (name === "stress" && state.last && !state.last.stress) loadStress();
   if (name === "projection" && state.last && !state.last.projection) loadProjection();
   // Charts built while their pane was hidden come out zero-sized; resize once visible.
+  requestAnimationFrame(() => Object.values(charts).forEach((c) => { try { c.resize(); } catch (e) { /* no-op */ } }));
+}
+
+// Top-level tool view: Analysis vs Rebalance. Rebalance is its own tab because it needs extra
+// input (your holdings); it reads the target allocation from the last analysis (state.last).
+function selectView(name) {
+  $$(".view-tabs button").forEach((b) => b.setAttribute("aria-selected", b.dataset.view === name));
+  $$(".tool-view").forEach((v) => (v.hidden = v.dataset.view !== name));
+  if (name === "rebalance") {
+    const ready = !!state.last;         // need a prior analysis to know the target
+    $("#rebalReady").hidden = !ready;
+    $("#rebalNeedsRun").hidden = ready;
+  }
   requestAnimationFrame(() => Object.values(charts).forEach((c) => { try { c.resize(); } catch (e) { /* no-op */ } }));
 }
 
@@ -278,6 +296,7 @@ function render(d, req) {
   if (state.last) { state.last.projection = null; state.last.stress = null; }
   $("#projSummary").textContent = "";
   $("#stressEpisodes").innerHTML = "";
+  selectView("analysis");      // a fresh run always lands on the Analysis view
   selectResultTab("primary");  // every new result opens on Primary analysis
   if (window.innerWidth < 900) $("#output").scrollIntoView({ behavior: "smooth" });
 }
@@ -770,7 +789,7 @@ function downloadResults() {
   if (!state.last) return;
   const { data: d, request: r } = state.last;
   const lines = [
-    "# WeightWise - hypothetical output for educational use only. Not investment advice.",
+    "# WiseFolio - hypothetical output for educational use only. Not investment advice.",
     `# Objective: ${OBJ_LABEL[r.objective]}; period ${d.period.start} to ${d.period.end}; risk-free ${pct(r.risk_free, 2)}`,
     "asset,weight,risk_contribution",
     ...d.allocation.map((a) => `${csvCell(a.asset)},${a.weight},${a.risk_contribution}`),
@@ -811,6 +830,112 @@ function downloadResults() {
       `interval_${iv}pct_high,${pj.terminal.hi}`);
   }
   downloadFile("portfolio-analysis.csv", lines.join("\n"));
+}
+
+// Export the analysis as a PDF (header, key metrics, allocation, and the primary charts).
+// Uses jsPDF (loaded from CDN). The rebalance/stress/projection detail stays in the CSV.
+async function downloadPdf() {
+  if (!state.last) return;
+  const lib = window.jspdf;
+  if (!lib || !lib.jsPDF) return showError("The PDF library didn't load — check your connection and try again.");
+  // The primary-analysis charts can be sized 0×0 while their tab is hidden; show them and give
+  // Chart.js a couple of frames to lay them out, so we snapshot real pixels rather than blanks.
+  selectView("analysis"); selectResultTab("primary");
+  await new Promise((res) => requestAnimationFrame(() => requestAnimationFrame(res)));
+  const { data: d, request: r } = state.last;
+  const doc = new lib.jsPDF({ unit: "pt", format: "a4" });
+  const W = doc.internal.pageSize.getWidth(), H = doc.internal.pageSize.getHeight();
+  const M = 42, colR = W - M;
+  const INK = [20, 24, 15], MUT = [92, 99, 83], LIME = [195, 240, 75], RULE = [222, 228, 209];
+  let y = M;
+
+  const space = (need) => { if (y + need > H - 46) { doc.addPage(); y = M; } };
+  const h2 = (t) => { space(34); doc.setFont("helvetica", "bold"); doc.setFontSize(13); doc.setTextColor(...INK);
+    doc.text(t, M, y); y += 6; doc.setDrawColor(...LIME); doc.setLineWidth(2); doc.line(M, y, M + 40, y); y += 16; };
+
+  // header
+  doc.setFont("helvetica", "bold"); doc.setFontSize(21); doc.setTextColor(...INK); doc.text("WiseFolio", M, y);
+  doc.setFontSize(12); doc.setTextColor(...MUT); doc.text("portfolio analysis", M + 98, y);
+  y += 8; doc.setDrawColor(...LIME); doc.setLineWidth(3); doc.line(M, y, M + 86, y); y += 20;
+  doc.setFont("helvetica", "normal"); doc.setFontSize(9.5); doc.setTextColor(...MUT);
+  doc.text(`${OBJ_LABEL[r.objective]}  ·  ${d.period.start} to ${d.period.end}  ·  ${d.period.observations} observations  ·  generated ${new Date().toISOString().slice(0, 10)}`, M, y);
+  y += 14; doc.setFontSize(8.5);
+  doc.text("Hypothetical, for education only - not investment, tax or legal advice, and not a recommendation.", M, y);
+  y += 22;
+
+  // key metrics
+  h2("Key metrics");
+  const metrics = [
+    ["Expected return (hist. avg)", "expected_return", pct],
+    ["Volatility (annual)", "volatility", pct],
+    ["Sharpe ratio", "sharpe", (x) => x.toFixed(2)],
+    ["Historical CAGR", "cagr", pct],
+    ["Max drawdown", "max_drawdown", pct],
+    ["1-period VaR 95%", "var_95", (x) => pct(x, 2)],
+  ];
+  const isBase = r.objective === "equal_weight";
+  doc.setFontSize(10); doc.setFont("helvetica", "bold"); doc.setTextColor(...MUT);
+  doc.text("Metric", M, y); doc.text("Portfolio", colR - 120, y, { align: "right" });
+  if (!isBase) doc.text("Equal weight", colR, y, { align: "right" });
+  y += 5; doc.setDrawColor(...RULE); doc.setLineWidth(0.5); doc.line(M, y, colR, y); y += 15;
+  doc.setFont("helvetica", "normal");
+  metrics.forEach(([label, key, fmt]) => {
+    space(18);
+    doc.setTextColor(...INK); doc.text(label, M, y); doc.text(String(fmt(d.metrics[key])), colR - 120, y, { align: "right" });
+    if (!isBase) { doc.setTextColor(...MUT); doc.text(String(fmt(d.baseline_metrics[key])), colR, y, { align: "right" }); }
+    y += 16;
+  });
+  y += 10;
+
+  // allocation
+  h2("Allocation");
+  doc.setFontSize(10); doc.setFont("helvetica", "bold"); doc.setTextColor(...MUT);
+  doc.text("Asset", M, y); doc.text("Weight", colR - 120, y, { align: "right" }); doc.text("Risk share", colR, y, { align: "right" });
+  y += 5; doc.setDrawColor(...RULE); doc.line(M, y, colR, y); y += 15; doc.setFont("helvetica", "normal");
+  d.allocation.forEach((a) => {
+    space(18);
+    doc.setTextColor(...INK); doc.text(String(a.asset), M, y); doc.text(pct(a.weight), colR - 120, y, { align: "right" });
+    doc.setTextColor(...MUT); doc.text(pct(a.risk_contribution), colR, y, { align: "right" });
+    y += 16;
+  });
+  y += 12;
+
+  // Primary charts, snapshotted to images. We composite each (transparent) chart canvas onto a
+  // solid white canvas first — otherwise transparency and theme colours print unreliably — and
+  // keep the true aspect ratio so nothing is stretched.
+  const addChart = (id, title) => {
+    const chart = charts[id];
+    const cnv = chart && chart.canvas;
+    if (!cnv || !cnv.width || !cnv.height) return;   // skip a chart that isn't laid out
+    const aspect = cnv.width / cnv.height;           // width / height
+    const maxW = W - 2 * M, maxH = 250;
+    let w = maxW, h = w / aspect;
+    if (h > maxH) { h = maxH; w = h * aspect; }
+    const x = M + (maxW - w) / 2;                     // centre it
+    space(h + 32);
+    doc.setFont("helvetica", "bold"); doc.setFontSize(11); doc.setTextColor(...INK); doc.text(title, M, y); y += 12;
+    try {
+      const off = document.createElement("canvas");
+      off.width = cnv.width; off.height = cnv.height;
+      const ctx = off.getContext("2d");
+      ctx.fillStyle = "#ffffff"; ctx.fillRect(0, 0, off.width, off.height);
+      ctx.drawImage(cnv, 0, 0);
+      doc.addImage(off.toDataURL("image/png"), "PNG", x, y, w, h);
+    } catch (e) { /* skip an un-serialisable chart */ }
+    y += h + 22;
+  };
+  addChart("allocChart", "Allocation");
+  addChart("frontierChart", "Efficient frontier");
+  addChart("growthChart", "Historical growth of 1 (hypothetical)");
+
+  // footer on every page
+  const pages = doc.getNumberOfPages();
+  for (let i = 1; i <= pages; i++) {
+    doc.setPage(i); doc.setFontSize(8); doc.setTextColor(...MUT);
+    doc.text("WiseFolio · hypothetical & educational · not advice · past performance does not indicate future results", M, H - 24);
+    doc.text(`${i} / ${pages}`, colR, H - 24, { align: "right" });
+  }
+  doc.save("wisefolio-analysis.pdf");
 }
 
 function downloadTemplate() {

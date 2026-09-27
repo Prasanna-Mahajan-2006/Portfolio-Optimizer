@@ -4,19 +4,32 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Disclaimer &amp; Privacy</title>
-  <link rel="stylesheet" href="/styles.css?v=0.7.4" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Space+Mono:wght@400;700&display=swap" />
+  <link rel="stylesheet" href="/styles.css?v=0.12.0" />
 </head>
 <body>
   <header class="topbar">
-    <div class="brand"><a href="/" style="color:inherit;text-decoration:none">WeightWise</a></div>
-    <nav><a href="/">Home</a> · <a href="/how">How it works</a> · <a href="/tool">Open tool</a></nav>
+    <div class="brand">
+      <span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><rect x="3" y="13" width="4" height="8" rx="1.2" fill="#c3f04b"/><rect x="10" y="8" width="4" height="13" rx="1.2" fill="#c3f04b"/><rect x="17" y="3" width="4" height="18" rx="1.2" fill="#c3f04b"/></svg></span>
+      <a href="/" style="color:inherit;text-decoration:none">WiseFolio</a>
+    </div>
+    <div class="navwrap">
+      <nav class="seg" aria-label="Pages">
+        <a href="/" class="seg-btn">Home</a>
+        <a href="/results" class="seg-btn">Results Guide</a>
+        <a href="/how" class="seg-btn">How it works</a>
+      </nav>
+      <a class="nav-legal active" href="/legal" aria-current="page">Disclaimer</a>
+    </div>
   </header>
   <main class="doc">
     <h1>Disclaimer, Terms of Use &amp; Privacy Notice</h1>
     <p class="hint">Version 2026-09-27.1. <!-- TEMPLATE: have a qualified lawyer review before public launch. Replace [bracketed] fields. --></p>
 
     <h2>1. What this tool is</h2>
-    <p>WeightWise is educational software that applies standard, publicly documented mathematical techniques
+    <p>WiseFolio is educational software that applies standard, publicly documented mathematical techniques
       (mean-variance optimisation, minimum variance, risk parity) to historical price data that <b>you</b> select or upload.
       It illustrates how these techniques behave. It does not select securities for you, does not assess your
       financial situation, risk profile or objectives, and does not execute or route any transactions.</p>
@@ -58,13 +71,6 @@
     <h2>6. Acceptable use</h2>
     <p>Do not use the tool to provide paid investment advice to others, to misrepresent its outputs as professional
       recommendations or guaranteed returns, or to attack or overload the service.</p>
-
-    <h2>7. Contact &amp; grievances</h2>
-    <p>Questions or complaints: [contact email]. [Grievance officer name, if required]. We aim to respond within [15] days.</p>
-
-    <h2>8. Governing law</h2>
-    <p>These terms are governed by the laws of [India], with courts at [city] having jurisdiction, without prejudice to
-      mandatory consumer protections in your country of residence.</p>
   </main>
 </body>
 </html>

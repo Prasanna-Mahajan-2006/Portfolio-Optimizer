@@ -3,16 +3,23 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>WeightWise — Educational tool</title>
+  <title>WiseFolio — Educational tool</title>
   <meta name="description" content="See how classic portfolio maths would have allocated the assets you choose, using price history you download yourself. Educational, visual, and free." />
-  <link rel="stylesheet" href="/styles.css?v=0.7.4" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Space+Mono:wght@400;700&display=swap" />
+  <link rel="stylesheet" href="/styles.css?v=0.12.0" />
 </head>
 <body class="landing">
   <header class="topbar">
-    <div class="brand">WeightWise <span class="tag">Educational tool</span></div>
+    <div class="brand">
+      <span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><rect x="3" y="13" width="4" height="8" rx="1.2" fill="#c3f04b"/><rect x="10" y="8" width="4" height="13" rx="1.2" fill="#c3f04b"/><rect x="17" y="3" width="4" height="18" rx="1.2" fill="#c3f04b"/></svg></span>
+      WiseFolio <span class="tag">EDU</span>
+    </div>
     <div class="navwrap">
       <nav class="seg" aria-label="Pages">
         <a href="/" class="seg-btn active" aria-current="page">Home</a>
+        <a href="/results" class="seg-btn">Results Guide</a>
         <a href="/how" class="seg-btn">How it works</a>
       </nav>
       <a class="nav-legal" href="/legal">Disclaimer</a>
@@ -22,22 +29,91 @@
   <!-- ============================ HERO ============================ -->
   <section class="hero">
     <div class="hero-inner">
-      <h1>Build a smarter-looking portfolio,<br /><span class="grad">with your own data.</span></h1>
+      <h1>See how the maths<br />would split <span class="grad">your money.</span></h1>
       <p class="lead">
-        WeightWise applies the classic maths behind modern portfolio theory — the same techniques
-        institutions use — to a price history <b>you</b> choose. See optimised weights, risk breakdowns, an
-        efficient frontier and drawdowns in seconds. No sign-up, nothing stored.
+        Upload a price history and compare the classic portfolio techniques taught in finance courses —
+        with clear charts for risk, return and diversification. No sign-up, nothing stored.
       </p>
       <div class="hero-cta">
-        <a class="btn-primary" href="/tool">Launch the optimizer →</a>
+        <a class="btn-primary" href="/tool">Try the demo →</a>
         <a class="btn-ghost" href="/how">See how it works</a>
       </div>
+      <p class="hero-note"><span class="edu-dot">EDU</span> Educational use only · Nothing stored, no account needed</p>
+    </div>
+
+    <!-- Preview cards mirroring the tool's real charts. They hover around the hero on wide screens
+         (Figma style) and stack into a grid on narrow ones. Every figure is an illustrative
+         EXAMPLE / HYPOTHETICAL — no promises, no return claims, no securities (compliance). -->
+    <div class="hero-cards">
+
+      <article class="float-card fc-frontier">
+        <div class="bento-head"><span>Primary analysis</span><span class="bento-tag">example</span></div>
+        <h3>Efficient frontier</h3>
+        <svg class="bento-chart" viewBox="0 0 220 96" preserveAspectRatio="none" fill="none" aria-hidden="true">
+          <line x1="8" y1="86" x2="212" y2="86" stroke="var(--border)"/>
+          <line x1="8" y1="10" x2="8" y2="86" stroke="var(--border)"/>
+          <path d="M14 82 C 60 72 78 30 120 22 C 158 15 188 12 208 8" stroke="var(--accent)" stroke-width="3" stroke-linecap="round"/>
+          <circle cx="150" cy="17" r="5" fill="var(--ink)"/>
+          <circle cx="70" cy="52" r="3.5" fill="var(--muted)"/><circle cx="120" cy="40" r="3.5" fill="var(--muted)"/>
+          <circle cx="185" cy="46" r="3.5" fill="var(--muted)"/><circle cx="98" cy="66" r="3.5" fill="var(--muted)"/>
+        </svg>
+        <div class="bento-foot"><span class="dot ink"></span>Your mix &nbsp;·&nbsp; <span class="dot muted"></span>Assets &nbsp;·&nbsp; Sharpe <b>1.24*</b></div>
+      </article>
+
+      <article class="float-card fc-alloc">
+        <div class="bento-head"><span>Allocation</span><span class="bento-tag">example</span></div>
+        <h3>Optimised weights</h3>
+        <div class="alloc-row">
+          <svg class="bento-donut" viewBox="0 0 42 42" aria-hidden="true">
+            <circle cx="21" cy="21" r="15.9" fill="none" stroke="var(--border)" stroke-width="7"/>
+            <circle cx="21" cy="21" r="15.9" fill="none" stroke="var(--accent)" stroke-width="7" stroke-dasharray="40 60" stroke-dashoffset="25"/>
+            <circle cx="21" cy="21" r="15.9" fill="none" stroke="var(--lime-deep)" stroke-width="7" stroke-dasharray="30 70" stroke-dashoffset="-15"/>
+            <circle cx="21" cy="21" r="15.9" fill="none" stroke="var(--ink)" stroke-width="7" stroke-dasharray="18 82" stroke-dashoffset="-45"/>
+          </svg>
+          <ul class="alloc-legend">
+            <li><span class="dot" style="background:var(--accent)"></span>Equity <b>40%</b></li>
+            <li><span class="dot" style="background:var(--lime-deep)"></span>Bonds <b>30%</b></li>
+            <li><span class="dot" style="background:var(--ink)"></span>Gold <b>18%</b></li>
+            <li><span class="dot" style="background:var(--border)"></span>Other <b>12%</b></li>
+          </ul>
+        </div>
+      </article>
+
+      <article class="float-card fc-growth">
+        <div class="bento-head"><span>Historical growth</span><span class="bento-tag">hypothetical</span></div>
+        <h3>Growth of ₹1 vs equal weight</h3>
+        <svg class="bento-chart tall" viewBox="0 0 300 110" preserveAspectRatio="none" fill="none" aria-hidden="true">
+          <defs><linearGradient id="bgfill" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stop-color="var(--lime-deep)" stop-opacity="0.30"/><stop offset="1" stop-color="var(--lime-deep)" stop-opacity="0"/>
+          </linearGradient></defs>
+          <path d="M4 96 L 44 78 L 84 88 L 124 54 L 164 64 L 204 34 L 244 44 L 296 14 L 296 110 L 4 110 Z" fill="url(#bgfill)"/>
+          <polyline points="4,96 44,78 84,88 124,54 164,64 204,34 244,44 296,14" stroke="var(--accent)" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+          <polyline points="4,98 44,92 84,94 124,84 164,86 204,74 244,78 296,66" stroke="var(--muted)" stroke-width="2" stroke-dasharray="4 4" fill="none"/>
+        </svg>
+        <div class="bento-foot"><span class="dot" style="background:var(--accent)"></span>Optimised &nbsp;·&nbsp; <span class="dot muted"></span>Equal weight</div>
+      </article>
+
+      <article class="float-card fc-heat">
+        <div class="bento-head"><span>Diversification</span></div>
+        <h3>Correlation</h3>
+        <div class="heat-mini" aria-hidden="true">
+          <span style="background:color-mix(in srgb, var(--bad) 85%, transparent)"></span><span style="background:color-mix(in srgb, var(--bad) 30%, transparent)"></span><span style="background:color-mix(in srgb, var(--accent) 25%, transparent)"></span><span style="background:color-mix(in srgb, var(--accent) 55%, transparent)"></span>
+          <span style="background:color-mix(in srgb, var(--bad) 30%, transparent)"></span><span style="background:color-mix(in srgb, var(--bad) 85%, transparent)"></span><span style="background:color-mix(in srgb, var(--accent) 45%, transparent)"></span><span style="background:color-mix(in srgb, var(--accent) 20%, transparent)"></span>
+          <span style="background:color-mix(in srgb, var(--accent) 25%, transparent)"></span><span style="background:color-mix(in srgb, var(--accent) 45%, transparent)"></span><span style="background:color-mix(in srgb, var(--bad) 85%, transparent)"></span><span style="background:color-mix(in srgb, var(--bad) 35%, transparent)"></span>
+          <span style="background:color-mix(in srgb, var(--accent) 55%, transparent)"></span><span style="background:color-mix(in srgb, var(--accent) 20%, transparent)"></span><span style="background:color-mix(in srgb, var(--bad) 35%, transparent)"></span><span style="background:color-mix(in srgb, var(--bad) 85%, transparent)"></span>
+        </div>
+        <div class="bento-foot">Red = move together · pale = independent</div>
+      </article>
+
     </div>
   </section>
 
   <!-- ======================= HOW IT OPERATES ======================= -->
   <section class="section" id="how">
-    <h2 class="section-title">How it operates</h2>
+    <div class="section-head">
+      <span class="eyebrow">How it works</span>
+      <h2 class="section-title">Four steps, start to insight</h2>
+    </div>
     <ol class="steps">
       <li>
         <span class="num">1</span>
@@ -63,23 +139,55 @@
   </section>
 
   <!-- ======================= WHAT YOU GET ======================= -->
-  <section class="section alt">
-    <h2 class="section-title">What the tool offers</h2>
-    <div class="feature-grid">
-      <div class="feature"><b>Four objectives</b><span>Max Sharpe, minimum volatility, risk parity, or an equal-weight baseline.</span></div>
-      <div class="feature"><b>Risk analytics</b><span>Volatility, Sharpe ratio, max drawdown, Value-at-Risk &amp; CVaR — vs a 1/N baseline.</span></div>
-      <div class="feature"><b>Efficient frontier</b><span>The best return for every level of risk, within your weight limits.</span></div>
-      <div class="feature"><b>Concentration control</b><span>Set per-asset min/max weights to avoid putting it all in one name.</span></div>
-      <div class="feature"><b>Crash-regime diagnostic</b><span>A correlation heatmap, plus how diversification tends to fade in a downturn.</span></div>
-      <div class="feature"><b>Historical stress tests</b><span>Replay 2008, March 2020 and 2022 from real history (optional, local data).</span></div>
-      <div class="feature"><b>Smart rebalancing</b><span>The fewest-trade or least-realised-gain trades to reach your target.</span></div>
-      <div class="feature"><b>Export</b><span>Download the allocation, metrics and rebalancing plan as CSV, disclaimer included.</span></div>
+  <section class="section alt feature-section">
+    <div class="section-head">
+      <span class="eyebrow">The toolkit</span>
+      <h2 class="section-title">What the tool offers</h2>
+    </div>
+    <p class="section-sub">Everything below runs on the data <b>you</b> provide — no advice, no picks, no promises.</p>
+    <!-- Ticker of feature cards. The track holds TWO identical copies of the list so the
+         CSS marquee can loop seamlessly (translateX(-50%) lands on the start of copy 2). -->
+    <div class="feature-marquee">
+      <div class="feature-track">
+        <div class="feature"><span class="feat-ico">🎯</span><b>Four objectives</b><span>Max Sharpe, minimum volatility, risk parity, or an equal-weight baseline.</span></div>
+        <div class="feature"><span class="feat-ico">📊</span><b>Risk analytics</b><span>Volatility, Sharpe ratio, max drawdown, Value-at-Risk &amp; CVaR — vs a 1/N baseline.</span></div>
+        <div class="feature"><span class="feat-ico">📈</span><b>Efficient frontier</b><span>The best return for every level of risk, within your weight limits.</span></div>
+        <div class="feature"><span class="feat-ico">⚖️</span><b>Concentration control</b><span>Set per-asset min/max weights to avoid putting it all in one name.</span></div>
+        <div class="feature"><span class="feat-ico">🌡️</span><b>Crash-regime diagnostic</b><span>A correlation heatmap, plus how diversification tends to fade in a downturn.</span></div>
+        <div class="feature"><span class="feat-ico">⏮️</span><b>Historical stress tests</b><span>Replay 2008, March 2020 and 2022 from your own uploaded history.</span></div>
+        <div class="feature"><span class="feat-ico">🔁</span><b>Smart rebalancing</b><span>The fewest-trade or least-realised-gain trades to reach your target.</span></div>
+        <div class="feature"><span class="feat-ico">🔮</span><b>Forward projection</b><span>A range of hypothetical outcomes up to 3 years out from your own history — never a forecast.</span></div>
+        <div class="feature"><span class="feat-ico">⬇️</span><b>CSV export</b><span>Download the allocation, metrics and rebalancing plan, disclaimer included.</span></div>
+        <!-- duplicate copy for the seamless loop (aria-hidden so screen readers hear the list once) -->
+        <div class="feature" aria-hidden="true"><span class="feat-ico">🎯</span><b>Four objectives</b><span>Max Sharpe, minimum volatility, risk parity, or an equal-weight baseline.</span></div>
+        <div class="feature" aria-hidden="true"><span class="feat-ico">📊</span><b>Risk analytics</b><span>Volatility, Sharpe ratio, max drawdown, Value-at-Risk &amp; CVaR — vs a 1/N baseline.</span></div>
+        <div class="feature" aria-hidden="true"><span class="feat-ico">📈</span><b>Efficient frontier</b><span>The best return for every level of risk, within your weight limits.</span></div>
+        <div class="feature" aria-hidden="true"><span class="feat-ico">⚖️</span><b>Concentration control</b><span>Set per-asset min/max weights to avoid putting it all in one name.</span></div>
+        <div class="feature" aria-hidden="true"><span class="feat-ico">🌡️</span><b>Crash-regime diagnostic</b><span>A correlation heatmap, plus how diversification tends to fade in a downturn.</span></div>
+        <div class="feature" aria-hidden="true"><span class="feat-ico">⏮️</span><b>Historical stress tests</b><span>Replay 2008, March 2020 and 2022 from your own uploaded history.</span></div>
+        <div class="feature" aria-hidden="true"><span class="feat-ico">🔁</span><b>Smart rebalancing</b><span>The fewest-trade or least-realised-gain trades to reach your target.</span></div>
+        <div class="feature" aria-hidden="true"><span class="feat-ico">🔮</span><b>Forward projection</b><span>A range of hypothetical outcomes up to 3 years out from your own history — never a forecast.</span></div>
+        <div class="feature" aria-hidden="true"><span class="feat-ico">⬇️</span><b>CSV export</b><span>Download the allocation, metrics and rebalancing plan, disclaimer included.</span></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================== STAT BAND ===================== -->
+  <section class="section" style="padding-top: 0;">
+    <div class="stat-band">
+      <div><div class="n">4</div><div class="l">Classic objectives</div></div>
+      <div><div class="n">3</div><div class="l">Crash replays</div></div>
+      <div><div class="n">0</div><div class="l">Bytes stored</div></div>
+      <div><div class="n">3<em>yr</em></div><div class="l">Projection range</div></div>
     </div>
   </section>
 
   <!-- ===================== TWO ENTRY POINTS ===================== -->
   <section class="section">
-    <h2 class="section-title">Start here</h2>
+    <div class="section-head">
+      <span class="eyebrow">Get started</span>
+      <h2 class="section-title">Start here</h2>
+    </div>
     <div class="entry-cards">
 
       <article class="entry">
@@ -115,7 +223,7 @@
   <!-- ======================= COMPLIANCE ======================= -->
   <footer class="compliance">
     <p>
-      <b>Important:</b> WeightWise is educational software that performs mathematical analysis on historical
+      <b>Important:</b> WiseFolio is educational software that performs mathematical analysis on historical
       price data you provide. It is <b>not</b> investment, tax or legal advice, not a recommendation to buy, sell or hold
       any security, and not a guarantee of future results. All outputs are hypothetical and based only on past data;
       past performance does not indicate future results. The operator is not a SEBI-registered Investment Adviser or
@@ -128,7 +236,7 @@
   <!-- First-access disclaimer popup (shown once per disclaimer version) -->
   <dialog id="welcome" aria-labelledby="welcomeTitle">
     <h2 id="welcomeTitle">Before you start</h2>
-    <p>WeightWise is an <b>educational tool</b>. It runs hypothetical analysis on historical price data you choose.</p>
+    <p>WiseFolio is an <b>educational tool</b>. It runs hypothetical analysis on historical price data you choose.</p>
     <ul>
       <li>Not investment, tax or legal advice, and not a recommendation to buy or sell any security.</li>
       <li>All results are hypothetical and based on past data — past performance does not guarantee future results.</li>
