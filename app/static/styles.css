@@ -168,6 +168,7 @@ button.primary kbd { margin-left: 6px; }
 .stress-stats .stress { color: var(--bad); }
 .stress-stats .muted { color: var(--muted); }
 #stressIntro code { font-size: 12px; background: rgb(127 127 127 / 0.12); padding: 1px 4px; border-radius: 4px; }
+.drop.compact { padding: 12px; font-size: 13px; margin-top: 8px; }
 
 /* minimum-trade / tax-aware rebalancing */
 .rebalance-form { margin-top: 8px; }

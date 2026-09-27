@@ -70,6 +70,11 @@ class ProjectRequest(OptimizeRequest):
     interval: float = Field(0.8, ge=0.5, le=0.99)
 
 
+class StressRequest(OptimizeRequest):
+    # Optional NIFTY 50 index history (a CSV the user uploads) to overlay the market line.
+    nifty_csv: str | None = Field(None, max_length=MAX_CSV_CHARS)
+
+
 class RebalanceRequest(BaseModel):
     assets: list[str] = Field(..., min_length=2, max_length=data.MAX_ASSETS)
     target_weights: list[float] = Field(..., min_length=2, max_length=data.MAX_ASSETS)
@@ -219,6 +224,44 @@ def rebalance(req: RebalanceRequest):
         )
     except optimizer.OptimizationError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
+
+
+@app.post("/api/stress")
+def stress(req: StressRequest):
+    """Replay the optimised portfolio through the named crashes using the user's OWN data.
+
+    The portfolio path is built from the price history the user already uploaded (reused, not
+    re-entered); an optional NIFTY 50 CSV they upload overlays the market. Any local server
+    reference is used only as a fallback. Descriptive, historical and hypothetical — no advice.
+    """
+    try:
+        prices, warnings = _load(req)
+        min_w, max_w = _fit_bounds(prices.shape[1], req.min_weight, req.max_weight, warnings)
+        inputs = optimizer.estimate_inputs(prices, shrinkage=req.shrinkage)
+        w = optimizer.optimize(inputs, req.objective, req.risk_free, min_w, max_w)
+    except (data.DataError, optimizer.OptimizationError) as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+
+    # Build the replay reference from the user's uploaded history (each column is a price
+    # series), keeping the server reference only where it covers more history. A user-supplied
+    # NIFTY 50 series overrides any server one for the market overlay.
+    reference = dict(REFERENCE)
+    for asset in prices.columns:
+        series = prices[asset].dropna()
+        if asset not in reference or len(series) >= len(reference[asset]):
+            reference[asset] = series
+    nifty_error = None
+    if req.nifty_csv:
+        try:
+            _, series = data.parse_index_series([("nifty.csv", req.nifty_csv)])
+            reference[optimizer.NIFTY_KEY] = series
+        except data.DataError as exc:
+            nifty_error = f"Could not read that NIFTY 50 file: {exc}"
+
+    out = optimizer.stress_test(reference, inputs.assets, w)
+    out["source"] = req.source
+    out["nifty_error"] = nifty_error
+    return out
 
 
 @app.post("/api/project")

@@ -363,6 +363,52 @@ def test_api_optimize_has_stress():
         assert "market" in e and "portfolio" in e
 
 
+def test_api_stress_replays_uploaded_data():
+    # A CSV whose history spans the COVID window: the portfolio panel replays from the user's
+    # own data, and an uploaded NIFTY 50 file overlays the market — no server reference needed.
+    dates = pd.bdate_range("2020-02-03", "2020-04-30")
+    n = len(dates)
+    a = np.linspace(100, 70, n) + np.sin(np.arange(n))   # ~30% fall with daily wiggle
+    b = np.linspace(100, 82, n) + np.cos(np.arange(n))
+    df = pd.DataFrame({"AAA": a, "BBB": b}, index=dates)
+    df.index.name = "date"
+    nifty = _nifty_csv([(d.strftime("%d-%b-%Y"), v) for d, v in zip(dates, np.linspace(100, 65, n))])
+
+    r = client.post("/api/stress", json={"source": "csv", "csv_text": df.to_csv(),
+                                         "nifty_csv": nifty, "max_weight": 0.7})
+    assert r.status_code == 200, r.text
+    body = r.json()
+    covid = next(e for e in body["episodes"] if e["key"] == "covid_2020")
+    assert covid["portfolio"]["available"] is True
+    assert covid["portfolio"]["portfolio"]["max_drawdown"] < -0.1
+    assert covid["market"]["available"] is True and covid["market"]["max_drawdown"] < -0.2
+    # a window the uploaded data doesn't reach
+    gfc = next(e for e in body["episodes"] if e["key"] == "gfc_2008")
+    assert gfc["portfolio"]["available"] is False
+    assert body["nifty_error"] is None
+
+
+def test_api_stress_demo_out_of_range():
+    r = client.post("/api/stress", json={"source": "demo", "max_weight": 0.4})
+    assert r.status_code == 200
+    body = r.json()
+    assert {e["key"] for e in body["episodes"]} == {"gfc_2008", "covid_2020", "bear_2022"}
+    # demo data is recent/synthetic, so the 2008 replay can't be built from it
+    gfc = next(e for e in body["episodes"] if e["key"] == "gfc_2008")
+    assert gfc["portfolio"]["available"] is False
+
+
+def test_api_stress_bad_nifty_reports_error():
+    dates = pd.bdate_range("2020-02-03", "2020-04-30")
+    df = pd.DataFrame({"AAA": np.linspace(100, 70, len(dates)),
+                       "BBB": np.linspace(100, 90, len(dates))}, index=dates)
+    df.index.name = "date"
+    r = client.post("/api/stress", json={"source": "csv", "csv_text": df.to_csv(),
+                                         "nifty_csv": "not,a,valid\nindex,file,here"})
+    assert r.status_code == 200
+    assert r.json()["nifty_error"]  # a friendly message, not a crash
+
+
 def test_api_rebalance_structure():
     r = client.post("/api/rebalance", json={
         "assets": ["A", "B", "C"], "target_weights": [0.5, 0.3, 0.2],

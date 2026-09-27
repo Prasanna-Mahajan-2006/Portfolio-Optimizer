@@ -5,9 +5,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>WeightWise</title>
   <meta name="description" content="Educational mean-variance portfolio analysis on historical data." />
-  <link rel="stylesheet" href="/styles.css?v=0.7.3" />
+  <link rel="stylesheet" href="/styles.css?v=0.7.4" />
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js" defer></script>
-  <script src="/app.js?v=0.7.3" defer></script>
+  <script src="/app.js?v=0.7.4" defer></script>
 </head>
 <body>
   <header class="topbar">
@@ -183,6 +183,14 @@
             <article class="card wide" id="stressCard">
               <h3>Named historical stress tests — 2008 · 2020 · 2022</h3>
               <p class="hint" id="stressIntro"></p>
+              <label class="drop compact" id="niftyDrop">
+                <input type="file" id="stressNiftyFile" accept=".csv,text/csv" />
+                <span id="stressNiftyText">Optional: drop a <b>NIFTY 50</b> history CSV to overlay the market, or <u>browse</u></span>
+              </label>
+              <p class="hint">Your portfolio replay reuses the price history you already uploaded — no need to re-enter it.
+                Get NIFTY 50 history from
+                <a href="https://www.niftyindices.com/reports/historical-data" target="_blank" rel="noopener noreferrer">niftyindices.com ↗</a>.
+                Only windows your data covers will show a line.</p>
               <div id="stressEpisodes"></div>
             </article>
           </div>

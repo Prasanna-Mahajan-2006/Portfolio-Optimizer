@@ -73,6 +73,11 @@ procedure, and a grievance officer contact (DPDP).
   serves nothing. It is enabled only by an explicit, local opt-in (`ENABLE_STRESS_REFERENCE=1`, or the gitignored
   marker file `app/reference/.enabled`), and the server prints a startup notice stating whether it is enabled.
   **Before any public deployment: leave it disabled unless data-display licensing is confirmed.**
+  - **User-supplied replay (`/api/stress`).** The stress tab also replays the portfolio through the crash windows
+    from the price history the *user* uploaded, plus an optional NIFTY 50 CSV they upload. This uses the same
+    upload model as the CSV/NSE tabs: the user is responsible for their rights to that data (stated in `/legal`),
+    so it does not add an operator-side display-licensing burden the way shipping a bundled reference would. The
+    output stays descriptive/historical/hypothetical — no advice, no return claim.
 
 ## 5. Pre-launch checklist
 - [ ] Lawyer review of `/legal` and product copy (India + each target market)

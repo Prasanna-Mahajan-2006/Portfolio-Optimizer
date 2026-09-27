@@ -52,25 +52,24 @@ You bring the data — the tool never fetches live prices. Four ways to feed it 
 
 New to any of these terms? The [`/how`](app/static/how.html) page explains each one in plain language.
 
-## Named historical stress tests (optional — local data, off by default)
+## Named historical stress tests (2008 · 2020 · 2022)
 
-The **Stress tests** tab replays your optimised weights through three real crashes — the **2008 GFC**, the
-**March 2020 COVID crash**, and the **2022 drawdown** — showing the actual drawdown depth, worst single day and
+The **Stress tests** tab replays your optimised mix through three real crashes — the **2008 GFC**, the
+**March 2020 COVID crash** and the **2022 drawdown** — showing the actual drawdown depth, worst single day and
 price path, versus an equal-weight split and the **NIFTY 50** index.
 
-These plots are driven by a **local reference library** of real NSE / Nifty history that is **not part of this
-repo** — the whole `app/reference/` folder is gitignored (see [app/reference/README.md](app/reference/README.md)).
-So on a plain clone or deployment the Stress tests tab shows a "set up reference data" hint and **no charts**. The
-market (Nifty) and per-stock plots appear only when **both** of these are true:
+**It runs on the data you provide.** The portfolio replay reuses the price history you already uploaded (no
+re-entry), and you can drop in a **NIFTY 50** history CSV (from [niftyindices.com](https://www.niftyindices.com/reports/historical-data))
+to overlay the market. Only the crash windows your history actually covers will show a line — a typical short
+upload won't reach 2008, but NSE's Security-wise archive can. Rights to any data you upload are yours (see `/legal`).
 
-1. **the reference data exists locally** — `app/reference/nifty/` (NIFTY 50 index history) and, for the
-   per-stock replay of *your* mix, `app/reference/stocks/` (Security-wise files for those stocks); and
-2. **the feature is explicitly enabled** — set the env var `ENABLE_STRESS_REFERENCE=1`, or create the local
-   marker file `app/reference/.enabled`.
-
-It is **off by default** so a deployment never serves that data unintentionally, and the server prints its state
-(ENABLED / DISABLED) on startup. Displaying exchange data publicly is a licensing question — keep it disabled on
-any public site unless that's cleared (see [docs/COMPLIANCE.md](docs/COMPLIANCE.md) §4).
+**Optional local reference library (for a preloaded install).** Instead of uploading, you can preload real
+NSE/Nifty history into a **gitignored** `app/reference/` folder (`nifty/` + `stocks/`, see
+[app/reference/README.md](app/reference/README.md)) and enable it with `ENABLE_STRESS_REFERENCE=1` or the marker
+file `app/reference/.enabled`. It is **off by default** (the server prints its state on startup) and the data is
+never committed. Displaying exchange data publicly is a licensing question — keep the reference disabled on any
+public site unless that's cleared (see [docs/COMPLIANCE.md](docs/COMPLIANCE.md) §4); user-uploaded data sidesteps
+this because the rights are the user's.
 
 ## Run it locally (Windows PowerShell)
 
@@ -135,6 +134,39 @@ tests/             pytest suite
 
 > **Why `optimizer.py` has zero I/O:** keeping the maths as pure functions means the same engine can later
 > back a CLI, a notebook, or a mobile app without a rewrite — only a new frontend is needed.
+
+## Changelog
+
+Everything below stays on the "educational calculator" side of the line — no security suggestions, no
+buy/sell/hold, no return promises (see [docs/COMPLIANCE.md](docs/COMPLIANCE.md)).
+
+### v3 — rebalancing & a look ahead
+- **Minimum-trade / tax-aware rebalancing** (*Rebalance* tab). Enter your current holdings and get the trades to
+  reach the optimised target, comparing the **fewest-trades** path (a no-trade band), the **least-realised-gain**
+  path (a `linprog` solve, when you add cost basis) and an **add-cash-only** path. Pure arithmetic toward a target
+  *you* chose; any realised-gain figure is an illustrative average-cost estimate, **not tax advice**.
+- **Forward projection** (*Projection* tab). A **range** of hypothetical future outcomes (default 1 year,
+  adjustable) from a **block-bootstrap** of your own return history — shown as a percentile fan (5–95% / 25–75%
+  bands + median), **never a single number or a forecast**.
+- **Stress replay from your own data** (*Stress tests* tab). Replays your optimised mix through the 2008 / March
+  2020 / 2022 crashes using the price history you already uploaded (reused, not re-entered), with an optional
+  **NIFTY 50** file to overlay the market — only the windows your data covers show a line. Historical and
+  hypothetical; rights to uploaded data are yours (`POST /api/stress`).
+- **Results split into tabs** (Primary · Diversification · Stress · Rebalance · Projection); on phones the tab
+  strip becomes a dropdown. Compliance notes consolidated into one short footer + the full `/legal` page.
+
+### v2 — WeightWise
+- Renamed to **WeightWise**.
+- **Correlation-regime diagnostic** — rolling average correlation vs. drawdowns, plus a normal-vs-crisis
+  comparison (diversification tends to fade in a crash).
+- **Named historical stress tests** — replay 2008 / March 2020 / 2022 from a **local, gitignored** reference
+  library (off by default, licensing-gated); Nifty-first, per-stock replay when history is supplied.
+
+### v1 — MVP
+- Four objectives (max Sharpe · min volatility · risk parity · equal weight), KPIs vs a 1/N baseline, allocation,
+  efficient frontier, historical growth, correlation heatmap, CSV export.
+- NSE data tooling: Security-wise archive + CM Bhavcopy (incl. monthly/nested zips) → combined price table.
+- Stateless FastAPI + dependency-free HTML/JS frontend, single Docker image.
 
 ## Read next
 

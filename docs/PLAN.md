@@ -109,7 +109,11 @@ Browser (static HTML/JS + Chart.js)  ──JSON──►  FastAPI  ──►  da
   replay three real crashes (2008 GFC, March 2020, 2022) from a **local reference library** (gitignored
   `app/reference/`, loaded once) — real drawdown depth and worst day, not Monte Carlo. Ships Nifty-first
   (market context always shown); the engine is symbol-agnostic, so dropping per-stock history into the
-  reference auto-enables the optimized-mix-vs-equal-weight replay with no code change.
+  reference auto-enables the optimized-mix-vs-equal-weight replay with no code change. **Also user-driven now:**
+  `POST /api/stress` replays the optimised mix through each crash from the price history the user *already
+  uploaded* (reused, not re-entered), with an optional NIFTY 50 CSV upload to overlay the market — so real users
+  see their portfolio vs the market with no server-side reference, only the windows their data covers lighting up.
+  Rights to the uploaded data are the user's (same model as the CSV/NSE tabs).
 - **Forward projection (hypothetical, range-based).** ✅ *Built.* A "Projection" results sub-tab shows a *range*
   of possible future outcomes (default 1 year, adjustable) via a **circular block bootstrap** of the portfolio's
   own return history (`optimizer.project_portfolio` → `POST /api/project`, computed lazily on tab open). Output is

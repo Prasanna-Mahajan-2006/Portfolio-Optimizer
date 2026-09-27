@@ -55,6 +55,11 @@ async function init() {
   $("#rebalForm").onsubmit = (e) => { e.preventDefault(); computeRebalance(); };
   $("#rebalUseBasis").onchange = () => { if (state.rebalAssets) renderRebalanceSetup(state.last.data.allocation, true); };
   $("#projHorizon").onchange = () => { if (state.last) loadProjection(); };
+  $("#stressNiftyFile").onchange = (e) => readNifty(e.target.files[0]);
+  const nd = $("#niftyDrop");
+  nd.ondragover = (e) => { e.preventDefault(); nd.classList.add("over"); };
+  nd.ondragleave = () => nd.classList.remove("over");
+  nd.ondrop = (e) => { e.preventDefault(); nd.classList.remove("over"); readNifty(e.dataTransfer.files[0]); };
   document.addEventListener("keydown", (e) => {
     if ((e.ctrlKey || e.metaKey) && e.key === "Enter" && !$("#consent").open) run();
   });
@@ -71,7 +76,8 @@ function selectResultTab(name) {
   $$(".rtabs button").forEach((b) => b.setAttribute("aria-selected", b.dataset.rtab === name));
   $$(".result-pane").forEach((p) => (p.hidden = p.dataset.rpane !== name));
   const sel = $("#rtabSelect"); if (sel) sel.value = name;  // keep the mobile dropdown in sync
-  // The projection is computed lazily — only when its tab is first opened for this result.
+  // Stress & projection are computed lazily — only when their tab is first opened.
+  if (name === "stress" && state.last && !state.last.stress) loadStress();
   if (name === "projection" && state.last && !state.last.projection) loadProjection();
   // Charts built while their pane was hidden come out zero-sized; resize once visible.
   requestAnimationFrame(() => Object.values(charts).forEach((c) => { try { c.resize(); } catch (e) { /* no-op */ } }));
@@ -267,10 +273,11 @@ function render(d, req) {
   renderGrowth(d.growth);
   renderCorrelation(d.correlation);
   renderCorrelationRegime(d.correlation_regime);
-  renderStress(d.stress);
   renderRebalanceSetup(d.allocation);
-  if (state.last) state.last.projection = null;  // stale once a new result is in
+  // Stress and Projection are recomputed lazily when their tab is opened.
+  if (state.last) { state.last.projection = null; state.last.stress = null; }
   $("#projSummary").textContent = "";
+  $("#stressEpisodes").innerHTML = "";
   selectResultTab("primary");  // every new result opens on Primary analysis
   if (window.innerWidth < 900) $("#output").scrollIntoView({ behavior: "smooth" });
 }
@@ -456,9 +463,40 @@ function renderCorrelationRegime(cr) {
     `portfolio spent below its prior peak (${cr.stress_days} of ${cr.stress_days + cr.normal_days} periods).`;
 }
 
-// Named historical stress tests: replay named crashes (2008 / Mar 2020 / 2022) from the
-// local reference library. The market (NIFTY 50) path is shown whenever its data is
-// loaded; the optimized-mix path appears once every stock's history is in the reference.
+// Named historical stress tests: replay the optimised portfolio through 2008 / Mar 2020 /
+// 2022 using the user's OWN uploaded price history, with an optional NIFTY 50 file they drop
+// in to overlay the market. Lazy (loaded on tab open). Descriptive, historical, hypothetical.
+async function loadStress() {
+  if (!state.last) return;
+  $("#stressIntro").textContent = "Replaying your portfolio through 2008, 2020 and 2022…";
+  try {
+    const body = { ...state.last.request };
+    if (state.niftyCsv) body.nifty_csv = state.niftyCsv;
+    const res = await fetch("/api/stress", {
+      method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body),
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(formatError(data.detail));
+    state.last.stress = data;
+    renderStress(data);
+  } catch (e) {
+    $("#stressIntro").textContent = e.message || "Could not run the stress replay.";
+    $("#stressEpisodes").innerHTML = "";
+  }
+}
+
+function readNifty(file) {
+  if (!file) return;
+  if (file.size > 2_000_000) { $("#stressNiftyText").textContent = "That file is larger than 2 MB."; return; }
+  const r = new FileReader();
+  r.onload = () => {
+    state.niftyCsv = r.result;
+    $("#stressNiftyText").innerHTML = `✓ ${esc(file.name)} loaded — click to replace`;
+    if (state.last) { state.last.stress = null; loadStress(); }  // re-run with the market overlay
+  };
+  r.readAsText(file);
+}
+
 function renderStress(s) {
   const card = $("#stressCard");
   if (!s) { card.hidden = true; return; }
@@ -466,15 +504,16 @@ function renderStress(s) {
   // Clear any charts from a previous run before rebuilding.
   Object.keys(charts).filter((k) => k.startsWith("stress_")).forEach((k) => { charts[k].destroy(); delete charts[k]; });
 
-  if (!s.has_reference) {
+  const anyCovered = s.episodes.some((e) => e.portfolio.available || e.market.available);
+  if (!anyCovered) {
+    $("#stressIntro").innerHTML = s.source === "demo"
+      ? "The demo data doesn't reach these crash windows. Upload real price history (Security-wise, Bhavcopy or CSV) spanning 2008, March 2020 or 2022 to replay your portfolio here."
+      : "Your uploaded history doesn't overlap these crash windows — upload longer history covering 2008, March 2020 or 2022 to see the replay.";
+  } else {
     $("#stressIntro").innerHTML =
-      'Set up local reference data to enable these — drop <b>NIFTY 50</b> history into ' +
-      '<code>app/reference/nifty/</code> and restart. See the folder\'s README.';
-    $("#stressEpisodes").innerHTML = "";
-    return;
+      "How your optimised mix — and the market, when you add a NIFTY 50 file — would have moved through each crash, from your own price history.";
   }
-  $("#stressIntro").innerHTML =
-    "How the market — and your mix, once its stocks are in the reference — actually moved in each crash.";
+  if (s.nifty_error) $("#stressIntro").innerHTML += ` <span class="muted">(${esc(s.nifty_error)})</span>`;
 
   const dd = (p) => (p && p.max_drawdown != null ? pct(p.max_drawdown, 1) : "—");
   const wd = (p) => (p && p.worst_day != null ? pct(p.worst_day, 1) : "—");
@@ -483,12 +522,12 @@ function renderStress(s) {
     const m = ep.market, pf = ep.portfolio;
     let stats = m.available
       ? `<span><b>NIFTY 50</b>: drawdown <b class="stress">${dd(m)}</b>, worst day ${wd(m)}</span>`
-      : `<span class="muted">${esc(m.reason || "Market data unavailable.")}</span>`;
+      : `<span class="muted">${esc(m.reason && !/not loaded/i.test(m.reason) ? m.reason : "Add a NIFTY 50 file to overlay the market.")}</span>`;
     if (pf.available) {
       stats += `<span><b>Your mix</b>: drawdown <b class="stress">${dd(pf.portfolio)}</b>, worst day ${wd(pf.portfolio)}`
         + ` · equal weight ${dd(pf.equal_weight)}</span>`;
     } else {
-      stats += `<span class="muted">Your mix: ${esc(pf.reason || "add stock history to see this.")}</span>`;
+      stats += `<span class="muted">Your mix: ${esc(pf.reason || "your uploaded data doesn't cover this window.")}</span>`;
     }
     const hasChart = m.available || pf.available;
     return `<div class="stress-episode">
@@ -748,8 +787,8 @@ function downloadResults() {
       `avg_correlation_worst_drawdowns,${cr.avg_stress}`,
     );
   }
-  const st = d.stress;
-  if (st && st.has_reference && st.episodes.some((e) => e.market.available || e.portfolio.available)) {
+  const st = state.last.stress;
+  if (st && st.episodes && st.episodes.some((e) => e.market.available || e.portfolio.available)) {
     lines.push("", "stress_test,market_drawdown,portfolio_drawdown");
     st.episodes.forEach((e) => {
       const md = e.market.available ? e.market.max_drawdown : "";

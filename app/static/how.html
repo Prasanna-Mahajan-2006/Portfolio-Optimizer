@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>How it works — WeightWise</title>
   <meta name="description" content="A plain-English guide to how WeightWise turns your price data into a suggested mix, and what each result means." />
-  <link rel="stylesheet" href="/styles.css?v=0.7.3" />
+  <link rel="stylesheet" href="/styles.css?v=0.7.4" />
 </head>
 <body class="landing">
   <header class="topbar">
@@ -85,7 +85,7 @@
       <div><dt>Efficient frontier</dt><dd>A menu of the best possible mixes: for each level of risk, the highest return you could have got. Your portfolio is plotted on it.</dd></div>
       <div><dt>Correlation</dt><dd>Whether two holdings tend to move together. Low or opposite movers are what give real diversification.</dd></div>
       <div><dt>Correlation in a downturn</dt><dd>The catch with diversification: in a crash, things that normally drift apart often fall together, so correlations climb toward 1 exactly when you most need the cushion. The tool shows this two ways — a line of average correlation over time next to your drawdowns, and a side-by-side "normal periods vs worst drawdowns" comparison.</dd></div>
-      <div><dt>Named historical stress tests</dt><dd>Instead of only a simulation, a replay of three real crashes — 2008, March 2020 and 2022 — showing the worst drop and worst single day from actual history. Shows the market (NIFTY 50) by default, and your optimized mix too once its stocks' history is loaded.</dd></div>
+      <div><dt>Named historical stress tests</dt><dd>Instead of only a simulation, a replay of three real crashes — 2008, March 2020 and 2022 — showing the worst drop and worst single day from actual history. It replays <i>your</i> optimized mix through each crash using the price history you uploaded, and you can drop in a NIFTY 50 file to overlay the market. Only the windows your data covers light up.</dd></div>
       <div><dt>Rebalancing to a target</dt><dd>Once you have a target mix, the tool works out the trades to get there from what you already hold — and compares ways to do it with the fewest trades, the least realised gain, or by adding new cash instead of selling. It's arithmetic toward the target <i>you</i> chose, never a suggestion to buy or sell anything.</dd></div>
       <div><dt>Forward projection</dt><dd>A <i>range</i> of possible one-year outcomes, drawn by resampling your own price history thousands of times (a simulation). It's shown as a fan of percentile bands, not a single number — because it's a hypothetical illustration of past volatility, not a prediction of what will happen.</dd></div>
     </dl>
@@ -119,9 +119,10 @@
       <div class="how-card"><b>Real episodes, not guesses</b>
         <p>Each named crash is replayed from actual price history for that exact window — you see the true depth of
           the fall, not an average or a random draw.</p></div>
-      <div class="how-card"><b>Your mix, when you add it</b>
-        <p>Out of the box it shows the market (NIFTY 50). Add your own stocks' history once and it also shows how
-          your optimized mix would have ridden through each crash, against a plain equal split.</p></div>
+      <div class="how-card"><b>Your mix, from your own data</b>
+        <p>It replays your optimized mix through each crash using the price history you already uploaded — nothing to
+          re-enter. Drop in a NIFTY 50 file to overlay the market, and any window your data reaches lights up
+          (against a plain equal split).</p></div>
     </div>
   </section>
 
