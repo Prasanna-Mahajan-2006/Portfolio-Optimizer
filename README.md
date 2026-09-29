@@ -37,8 +37,10 @@ You bring the data — the tool never fetches live prices. Four ways to feed it 
 ## What you get back
 
 - **Objectives:** max Sharpe · min volatility · risk parity · equal weight (a simple 1/N baseline to compare against)
-- The tool has two top-level views: **Analysis** and **Rebalance** (rebalance needs your current holdings, so
-  it's its own tab, reachable from the results header — it works from the target the analysis just produced).
+- The tool has three top-level views: **Analysis**, **Rebalance** and **Fixed income**. Rebalance needs your
+  current holdings, so it's its own tab, reachable from the results header — it works from the target the analysis
+  just produced. **Fixed income** is a standalone bond analyzer (duration, convexity, DV01 and a hypothetical
+  yield-shift), independent of the equity data source — see below.
 - **Analysis results are grouped into sub-tabs** so you're not scrolling forever:
   - **Primary analysis** — optimised weights & each asset's risk contribution, expected return / volatility /
     Sharpe, historical CAGR, max drawdown, VaR/CVaR, the efficient frontier, and a growth chart vs equal weight.
@@ -52,6 +54,12 @@ You bring the data — the tool never fetches live prices. Four ways to feed it 
   target, comparing the *fewest-trades* path (a no-trade band), the *least-realised-gain* path (when you add cost
   basis), and an *add-cash-only* path (no selling). It's arithmetic toward the target you chose — not a recommendation,
   and any realised-gain figure is an illustrative average-cost estimate, **not tax advice**.
+- **Fixed income** (its own view) — a standalone bond calculator. Enter bonds (coupon, maturity, frequency, and a
+  yield or price) and it computes each bond's price, **Macaulay/modified duration**, **convexity** and **DV01**,
+  the market-value-weighted portfolio aggregates, and a hypothetical **parallel yield-shift** scenario drawn three
+  ways (duration-only, duration + convexity, and a full reprice). These are descriptive interest-rate
+  *sensitivities* on instruments you define — **not** a security suggestion, a valuation, or a forecast of rates.
+  Yields are **user-entered** by default; an India G-Sec feed exists but is gated off (see Deploy).
 - One-click export to **CSV or PDF**, with the disclaimer attached.
 
 New to any of these terms? The [`/how`](app/static/how.html) page explains each one in plain language.
@@ -131,8 +139,9 @@ Runs as-is on **Render, Railway, Fly.io, or Google Cloud Run** (they all inject 
 2. In Render: **New + → Blueprint**, pick this repo, and **Apply**. It reads `render.yaml`, builds the
    `Dockerfile`, and deploys a free web service with the health check wired up.
    (Or **New + → Web Service → Docker**, and set the health check to `/api/health` manually.)
-3. Leave `ENABLE_STRESS_REFERENCE` / `ENABLE_YFINANCE` **unset/`0`** (keeps the licensing-sensitive replay and
-   yfinance off). No other env vars are needed.
+3. Leave `ENABLE_STRESS_REFERENCE` / `ENABLE_YFINANCE` / `ENABLE_GSEC_FEED` **unset/`0`** (keeps the
+   licensing-sensitive stress replay, yfinance and the G-Sec yield feed off). The fixed-income view works fully on
+   user-entered yields; the G-Sec feed is a local/gated convenience only. No other env vars are needed.
 
 > The **free** instance sleeps after ~15 min idle and cold-starts on the next request (a few seconds, because
 > SciPy). A paid Starter instance removes the sleep. **Not a good fit for Vercel** — the NumPy/Pandas/SciPy stack
@@ -146,7 +155,8 @@ Runs as-is on **Render, Railway, Fly.io, or Google Cloud Run** (they all inject 
 
 ```
 app/optimizer.py   pure maths — estimation, the optimisers, frontier, risk stats (no file/network I/O)
-app/data.py        loads/validates data: demo, CSV, NSE parsers, optional yfinance
+app/bonds.py       pure fixed-income maths — bond pricing, Macaulay/modified duration, convexity, DV01, yield-shift
+app/data.py        loads/validates data: demo, CSV, NSE parsers, optional yfinance, gated G-Sec yield feed
 app/main.py        FastAPI routes; also serves the static frontend in app/static
 app/static/        landing.html (/), how.html (/how), results.html (/results), index.html (/tool), app.js, styles.css, legal.html
 docs/              PLAN.md (roadmap), COMPLIANCE.md (legal design)
@@ -160,6 +170,16 @@ tests/             pytest suite
 
 Everything below stays on the "educational calculator" side of the line — no security suggestions, no
 buy/sell/hold, no return promises (see [docs/COMPLIANCE.md](docs/COMPLIANCE.md)).
+
+### v3.2 — fixed-income analytics (duration & convexity)
+- **New *Fixed income* view** — a standalone bond analyzer (`app/bonds.py`, pure; `POST /api/bonds`). Define bonds
+  (coupon, maturity, frequency, and a yield *or* price) and get each one's price, **Macaulay** and **modified
+  duration**, **convexity** and **DV01**, market-value-weighted portfolio aggregates, and a hypothetical
+  **parallel yield-shift** chart (duration-only vs duration + convexity vs a full reprice). Descriptive rate
+  *sensitivities* on instruments you define — no security suggestions, no ranking, no rate call.
+- **Public default is user-entered yields.** An optional India **G-Sec yield feed** (`ENABLE_GSEC_FEED`,
+  `GSEC_FEED_URL`) can pre-fill a suggested yield, but it is **off by default and local/gated** — public display
+  of a vendor's curve is a data-licensing question (see [docs/COMPLIANCE.md](docs/COMPLIANCE.md) §4).
 
 ### v3.1 — WiseFolio rebrand & UI refresh
 - **Renamed to WiseFolio** and restyled to a finance-forward *lime + ink + sage* look (Space Grotesk / Space Mono),

@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Space+Mono:wght@400;700&display=swap" />
-  <link rel="stylesheet" href="/styles.css?v=0.13.0" />
+  <link rel="stylesheet" href="/styles.css?v=0.14.0" />
 </head>
 <body class="landing">
   <header class="topbar">
@@ -95,6 +95,11 @@
       <div><dt>Named historical stress tests</dt><dd>Instead of only a simulation, a replay of three real crashes — 2008, March 2020 and 2022 — showing the worst drop and worst single day from actual history. It replays <i>your</i> optimized mix through each crash using the price history you uploaded, and you can drop in a NIFTY 50 file to overlay the market. Only the windows your data covers light up.</dd></div>
       <div><dt>Rebalancing to a target</dt><dd>Once you have a target mix, the tool works out the trades to get there from what you already hold — and compares ways to do it with the fewest trades, the least realised gain, or by adding new cash instead of selling. It's arithmetic toward the target <i>you</i> chose, never a suggestion to buy or sell anything.</dd></div>
       <div><dt>Forward projection</dt><dd>A <i>range</i> of possible one-year outcomes, drawn by resampling your own price history thousands of times (a simulation). It's shown as a fan of percentile bands, not a single number — because it's a hypothetical illustration of past volatility, not a prediction of what will happen.</dd></div>
+      <div><dt>Macaulay duration</dt><dd>For a bond, the average time (in years) until you get your money back, weighting each coupon and the principal by its present value. A zero-coupon bond's duration equals its maturity; coupons pull it shorter.</dd></div>
+      <div><dt>Modified duration</dt><dd>Roughly the percent a bond's price falls if its yield rises by one percentage point — the straight-line (first-order) rate sensitivity. Longer duration means bigger price swings when rates move.</dd></div>
+      <div><dt>Convexity</dt><dd>The curve the straight line misses: bond prices don't fall in a perfectly straight line as yields rise. Convexity is the second-order correction, and it works in the holder's favour — prices fall a little less, and rise a little more, than duration alone suggests.</dd></div>
+      <div><dt>DV01</dt><dd>The change in a bond's price for a one-basis-point (0.01%) move in yield — a small, concrete "how much per tiny wiggle" number.</dd></div>
+      <div><dt>Yield-shift scenario</dt><dd>A hypothetical picture of how your bonds' value would move if yields shifted up or down in parallel — drawn three ways (a full reprice, the duration-only straight line, and duration + convexity). It assumes a single parallel move and ignores credit and liquidity; it's a sensitivity, not a forecast of rates.</dd></div>
     </dl>
   </section>
 
@@ -166,6 +171,26 @@
       <div class="how-card"><b>Your data, resampled</b>
         <p>It reshuffles chunks of your actual return history (so real ups, downs and crashes can recur), rather
           than assuming a tidy bell curve — which keeps the crash risk honest.</p></div>
+    </div>
+  </section>
+
+  <!-- FEATURE: fixed income (duration & convexity) -->
+  <section class="section">
+    <h2 class="section-title">Bonds: how far do prices move when rates change?</h2>
+    <p class="how-lead">The <b>Fixed income</b> tool is a separate calculator for bonds. Enter a few bonds — coupon,
+      maturity, frequency and a yield (or a price) — and it works out each bond's <b>duration</b> and
+      <b>convexity</b>, then shows, as a hypothetical picture, how the whole set's value would move if yields rose
+      or fell. It never suggests a bond or calls where rates are heading; it just does the arithmetic.</p>
+    <div class="how-grid">
+      <div class="how-card"><b>Duration = the straight line</b>
+        <p>Modified duration is the first-order estimate: how much prices drop for a one-point rise in yield.
+          Longer bonds swing more. It's the tangent line to the real price-vs-yield curve.</p></div>
+      <div class="how-card"><b>Convexity = the curve</b>
+        <p>Real bond prices bend away from that straight line, in the holder's favour. The chart draws the exact
+          reprice against the duration-only line so you can <i>see</i> the gap convexity fills.</p></div>
+      <div class="how-card"><b>A sensitivity, not a forecast</b>
+        <p>The yield-shift assumes one parallel move and ignores credit, liquidity and embedded options. It shows
+          how a price would <i>respond</i> to a rate change — not a prediction that rates will change.</p></div>
     </div>
   </section>
 

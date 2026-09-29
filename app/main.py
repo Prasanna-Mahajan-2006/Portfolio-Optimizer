@@ -13,12 +13,12 @@ import numpy as np
 from fastapi import FastAPI, HTTPException
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, model_validator
 
-from . import data, optimizer
+from . import bonds, data, optimizer
 
 STATIC = Path(__file__).parent / "static"
-DISCLAIMER_VERSION = "2026-09-27.2"
+DISCLAIMER_VERSION = "2026-09-30.1"
 MAX_CSV_CHARS = 2_000_000
 MAX_UPLOAD_B64 = 20_000_000  # ~15 MB binary per uploaded file (e.g. a Bhavcopy zip)
 
@@ -41,6 +41,10 @@ elif data.reference_present() and not STRESS_REFERENCE_ENABLED:
     print("[WiseFolio] Reference data found but the named stress tests are DISABLED "
           "(deployment-safe default). To turn them on locally, create app/reference/.enabled "
           "or set ENABLE_STRESS_REFERENCE=1 - only where you may display this data.")
+
+if data.GSEC_FEED_ENABLED:
+    print("[WiseFolio] India G-Sec yield feed ENABLED (local/gated). Public display of a vendor's "
+          "curve is a licensing question - confirm your rights before any PUBLIC deployment.")
 
 
 class NseFile(BaseModel):
@@ -73,6 +77,29 @@ class ProjectRequest(OptimizeRequest):
 class StressRequest(OptimizeRequest):
     # Optional NIFTY 50 index history (a CSV the user uploads) to overlay the market line.
     nifty_csv: str | None = Field(None, max_length=MAX_CSV_CHARS)
+
+
+class Bond(BaseModel):
+    """One plain fixed-coupon bond. Give exactly one of `ytm` or `price`."""
+    label: str = Field("Bond", max_length=60)
+    face: float = Field(100.0, gt=0, le=1e12)
+    coupon_rate: float = Field(0.0, ge=0, le=1, description="Annual, decimal (0.07 = 7%)")
+    maturity_years: float = Field(..., gt=0, le=100)
+    freq: Literal[1, 2, 4, 12] = 2
+    ytm: float | None = Field(None, ge=-0.5, le=1.0, description="Annual, decimal")
+    price: float | None = Field(None, gt=0, le=1e12)
+    quantity: float = Field(1.0, gt=0, le=1e12)
+
+    @model_validator(mode="after")
+    def _one_price_input(self):
+        if (self.ytm is None) == (self.price is None):
+            raise ValueError("give exactly one of ytm or price for each bond")
+        return self
+
+
+class BondPortfolioRequest(BaseModel):
+    bonds: list[Bond] = Field(..., min_length=1, max_length=data.MAX_ASSETS)
+    shift_max_bps: int = Field(200, ge=25, le=500)
 
 
 class RebalanceRequest(BaseModel):
@@ -282,6 +309,36 @@ def project(req: ProjectRequest):
         inputs.returns, w, inputs.periods_per_year,
         horizon_years=req.horizon_years, interval=req.interval,
     )
+
+
+@app.post("/api/bonds")
+def bonds_analyze(req: BondPortfolioRequest):
+    """Fixed-income analytics for a user-defined set of bonds: price, Macaulay/modified duration,
+    convexity, DV01, portfolio aggregates and a hypothetical parallel yield-shift scenario.
+
+    Descriptive risk sensitivities on instruments the user defines — it suggests no securities,
+    ranks nothing and predicts no rate move. Stateless; independent of the equity data source.
+    """
+    try:
+        return bonds.analyze_bonds(
+            [b.model_dump() for b in req.bonds], shift_max_bps=req.shift_max_bps
+        )
+    except bonds.BondError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+
+
+@app.get("/api/gsec-curve")
+def gsec_curve():
+    """India G-Sec benchmark yield curve — a LOCAL/GATED convenience for pre-filling a suggested
+    yield. Off by default (ENABLE_GSEC_FEED); a public deployment returns `enabled: false`.
+    """
+    if not data.GSEC_FEED_ENABLED:
+        return {"enabled": False,
+                "message": "The G-Sec yield feed is a local/gated feature and is off on this server."}
+    try:
+        return {"enabled": True, **data.fetch_gsec_curve()}
+    except data.DataError as exc:
+        raise HTTPException(status_code=503, detail=str(exc)) from exc
 
 
 @app.get("/")

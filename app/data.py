@@ -22,6 +22,15 @@ MAX_UNZIPPED_BYTES = 80_000_000  # guard against zip bombs across a request
 
 YFINANCE_ENABLED = os.getenv("ENABLE_YFINANCE", "0") == "1"
 
+# India G-Sec benchmark yield feed — DISABLED by default. Public *display* of a vendor's yield
+# curve is a data-licensing question (see COMPLIANCE.md §4): RBI's published series are the most
+# openly-redistributable Indian reference, while FBIL (the official G-Sec benchmark administrator)
+# and CCIL license their curves. So this feed is off by default and meant for a personal/local
+# build; a bare public deployment never calls it. The source URL is an env var so the vendor can
+# be swapped without code changes.
+GSEC_FEED_ENABLED = os.getenv("ENABLE_GSEC_FEED", "0").strip().lower() in ("1", "true", "yes", "on")
+GSEC_FEED_URL = os.getenv("GSEC_FEED_URL", "").strip()
+
 
 class DataError(ValueError):
     pass
@@ -482,3 +491,84 @@ def fetch_yahoo(tickers: list[str], years: int) -> tuple[pd.DataFrame, list[str]
     if missing:
         warnings.insert(0, f"No data for: {', '.join(missing)}")
     return prices, warnings
+
+
+# ---------------------------------------------------------------- India G-Sec yield feed (gated)
+
+
+def _parse_curve_body(body: str) -> dict[float, float]:
+    """Parse a curve payload into {tenor_years: yield_decimal}.
+
+    Accepts JSON (``{"tenors": {"5": 7.1, ...}}`` or ``{"5": 7.1}``, or a list of
+    ``{"tenor": 5, "yield": 7.1}``) and plain CSV/TSV ``tenor,yield`` rows. Yields given as
+    percents (``7.1``) are converted to decimals (``0.071``); a header row is skipped.
+    """
+    import json
+
+    body = (body or "").strip()
+    pairs: list[tuple[float, float]] = []
+    if body[:1] in "{[":
+        try:
+            obj = json.loads(body)
+        except Exception:
+            obj = None
+        if isinstance(obj, dict):
+            src = obj.get("tenors", obj)
+            if isinstance(src, dict):
+                for k, v in src.items():
+                    try:
+                        pairs.append((float(k), float(v)))
+                    except (TypeError, ValueError):
+                        continue
+        elif isinstance(obj, list):
+            for row in obj:
+                if isinstance(row, dict):
+                    try:
+                        pairs.append((float(row["tenor"]), float(row.get("yield", row.get("rate")))))
+                    except (TypeError, ValueError, KeyError):
+                        continue
+    else:
+        for line in body.splitlines():
+            parts = [p.strip() for p in line.replace("\t", ",").split(",") if p.strip()]
+            if len(parts) >= 2:
+                try:
+                    pairs.append((float(parts[0]), float(parts[1])))
+                except ValueError:
+                    continue  # header / non-numeric row
+    out: dict[float, float] = {}
+    for tenor, y in pairs:
+        if tenor > 0:
+            out[round(tenor, 4)] = y / 100.0 if abs(y) > 1.0 else y
+    return dict(sorted(out.items()))
+
+
+def fetch_gsec_curve() -> dict:
+    """Fetch the India G-Sec benchmark yield curve from a public source. LOCAL / GATED.
+
+    Returns ``{"as_of": "YYYY-MM-DD", "tenors": {years: yield_decimal}, "source": url}``.
+    Disabled by default (``ENABLE_GSEC_FEED``); intended for a personal/local build. Public
+    display of a vendor's curve is a data-licensing question (COMPLIANCE.md §4) — keep this off
+    on any public deployment until that is cleared. The source is swappable via ``GSEC_FEED_URL``.
+    """
+    if not GSEC_FEED_ENABLED:
+        raise DataError("The G-Sec yield feed is disabled on this server (a local/gated feature).")
+    if not GSEC_FEED_URL:
+        raise DataError(
+            "No G-Sec feed source configured. Set GSEC_FEED_URL to a public curve endpoint "
+            "(CSV or JSON of tenor-years to yield) you have the right to use."
+        )
+    import urllib.request
+
+    try:
+        with urllib.request.urlopen(GSEC_FEED_URL, timeout=15) as resp:  # noqa: S310 (operator-configured)
+            body = resp.read().decode("utf-8-sig", errors="replace")
+    except Exception as exc:
+        raise DataError(f"Could not reach the G-Sec feed: {exc}") from exc
+    tenors = _parse_curve_body(body)
+    if not tenors:
+        raise DataError("The G-Sec feed returned no usable tenor/yield rows.")
+    return {
+        "as_of": pd.Timestamp.today().strftime("%Y-%m-%d"),
+        "tenors": tenors,
+        "source": GSEC_FEED_URL,
+    }

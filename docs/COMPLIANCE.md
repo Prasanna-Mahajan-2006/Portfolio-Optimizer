@@ -15,6 +15,7 @@ securities**, not generic calculators. The tool stays on the "calculator" side b
 | No buy/sell/hold language, targets or calls | UI copy uses "hypothetical", "historical", "allocation" |
 | Rebalancing computes trades only toward a target the user already chose (from their own objective) — it suggests no securities or weights, and shows realized gains as an illustrative average-cost figure, **not tax advice** | `optimizer.rebalance_plan` is pure arithmetic on user-entered holdings; UI framing + `/legal` §3 carry the "not a recommendation / not tax advice" caveat |
 | The forward projection is a **hypothetical, range-based simulation** (percentile fan) of the user's own history — never a point forecast, return claim or target, and never advice | `optimizer.project_portfolio` (block-bootstrap) returns only percentile bands; UI copy says "projection/simulation/range", never "predict/forecast/will"; prominent inline caveat + `/legal` §3 |
+| Fixed-income **duration / convexity / yield-shift** are descriptive *sensitivities* on bonds the user defines — no security suggestion, no ranking of bonds, no rate-direction call, no "shorten/lengthen duration" advice | `bonds.py` is pure arithmetic on user-entered terms (no screener, no "best bond"); the yield-shift is a symmetric ±range the user scrubs, labelled hypothetical/parallel-shift; a `.assumptions` footnote + `/legal` §3 name the model limits (parallel move; ignores credit/liquidity/optionality); YTM is an input assumption, not an expected return |
 | No order placement or broker integration | Not built |
 | Every result framed as historical and hypothetical | Banner, results footnote, CSV header |
 | Persistent disclaimer + first-visit acknowledgement | `index.html`, `/legal` |
@@ -65,6 +66,14 @@ procedure, and a grievance officer contact (DPDP).
   a broker API used within its terms, or global vendors (e.g. Polygon, Twelve Data, EOD Historical Data, Tiingo).
   Check that the licence permits **display to the public** and derived calculations.
 - User-uploaded CSVs: users are responsible for their rights to the data (stated in `/legal`).
+- **India G-Sec yield feed (`data.fetch_gsec_curve`, `ENABLE_GSEC_FEED`).** A gated, off-by-default connector for
+  pulling a benchmark G-Sec yield curve to pre-fill a suggested bond yield. Same licensing question as any market
+  data: **RBI**'s published series are the most openly-redistributable Indian reference, whereas **FBIL** (the
+  official G-Sec benchmark administrator) and **CCIL** (ZCYC/par curves) license their data — public *display* of
+  their curves needs a licence/lawyer review. So the feed ships **disabled**; the public site uses **user-entered**
+  yields only. It is meant for a personal/local build (source URL configurable via `GSEC_FEED_URL`), and the server
+  prints a startup notice when it is on. **Before any public deployment: keep it off unless the source's
+  redistribution terms are confirmed.**
 - **Named historical stress tests (reference library).** The 2008 / March 2020 / 2022 replays read local
   NSE Security-wise prices and NIFTY 50 index history from a **gitignored** `app/reference/` folder — this data
   is **never committed and never redistributed in the repo**. Displaying it to the public is the same licensing
@@ -83,6 +92,8 @@ procedure, and a grievance officer contact (DPDP).
 - [ ] Lawyer review of `/legal` and product copy (India + each target market)
 - [ ] Fill operator name, contact, grievance officer, governing law in `app/static/legal.html`
 - [ ] Licensed data source in place before enabling the Tickers tab publicly
+- [ ] **G-Sec yield feed: keep `ENABLE_GSEC_FEED` off** unless the configured source's public-display/redistribution
+      terms are cleared (RBI vs FBIL/CCIL). The public default is user-entered yields.
 - [ ] **Named stress tests: decide per deployment.** Off by default; only enable (`ENABLE_STRESS_REFERENCE=1`
       or `app/reference/.enabled`) where you have the right to display NSE/Nifty data publicly. Confirm the
       startup log shows the intended state.

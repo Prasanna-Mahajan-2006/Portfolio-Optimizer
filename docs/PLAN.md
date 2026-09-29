@@ -96,6 +96,14 @@ Browser (static HTML/JS + Chart.js)  ──JSON──►  FastAPI  ──►  da
   (`optimizer.rebalance_plan` → `POST /api/rebalance`). Pure arithmetic toward a user-chosen target; no advice,
   realized gains shown as an illustrative average-cost figure only. (Still user-driven; supersedes the earlier
   "drift vs. model weights" idea.)
+- **Fixed-income duration & convexity (standalone bond analyzer).** ✅ *Built.* A separate **Fixed income**
+  top-level view (`app/bonds.py`, pure; `POST /api/bonds`) where the user defines bonds (coupon, maturity,
+  frequency, and a yield or price) and gets each bond's price, **Macaulay/modified duration**, **convexity** and
+  **DV01**, market-value-weighted portfolio aggregates, and a hypothetical **parallel yield-shift** scenario
+  (duration-only vs duration+convexity vs full reprice). Descriptive rate *sensitivities* on user-defined
+  instruments — no security suggestion, no ranking, no rate call (COMPLIANCE §1, `/legal` §3). Public default is
+  **user-entered yields**; an India **G-Sec yield feed** (`data.fetch_gsec_curve`, `ENABLE_GSEC_FEED`) is gated
+  off by default (see §5 Data & inputs).
 - Alternative return estimates: shrunk means, CAPM-implied, Black-Litterman with user views
 - Hierarchical Risk Parity, CVaR optimisation
 - Walk-forward backtest with rebalancing frequency and transaction costs
@@ -140,6 +148,12 @@ boundaries in `COMPLIANCE.md`. Items already tracked in §4 are cross-referenced
   licensed/authorised feed (COMPLIANCE §4); a personal/local build may fetch the user's own downloads. (Phase 1.)
 - **No live/current prices.** Because there is no price feed, rebalancing holdings are entered as *value*, not
   *units*. *Planned:* with a feed, accept units × live price and produce unit-accurate (whole-share) trades.
+- **India G-Sec yield feed (gated, off by default).** The fixed-income view can pre-fill a suggested bond yield
+  from a benchmark G-Sec curve via `data.fetch_gsec_curve` (`ENABLE_GSEC_FEED`, source URL `GSEC_FEED_URL`).
+  **Licensing-gated** exactly like the price feeds: RBI's published series are the most openly-redistributable
+  reference, while FBIL/CCIL license their curves (COMPLIANCE §4). It ships **disabled** — the public site uses
+  user-entered yields; the feed is scaffolding for a personal/local build. This was the confirmed design when the
+  bond analyzer was added (Phase 2, above).
 - **Corporate actions.** Accuracy depends on the source already being adjusted; splits, bonuses and dividends are
   not reconstructed. *Planned:* a proper adjusted-close series (or a corporate-action feed) and an explicit
   total-return vs price-return choice.
