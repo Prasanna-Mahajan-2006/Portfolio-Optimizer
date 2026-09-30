@@ -7,21 +7,23 @@ optimisation methods would have produced on historical data. It never picks secu
 or tells anyone what to buy. That positioning is what keeps it outside investment-advice regulation
 (see [COMPLIANCE.md](COMPLIANCE.md)) and it shapes every UX decision below.
 
-## 2. How the user interacts (v0.1 — built)
+## 2. How the user interacts (built)
 
 Goal: **first result in one click, a real result in under a minute.** No sign-up.
 
-**Two pages:**
-Three pages, with a segmented **Home / How it works** control in the header:
-- **`/` — Landing.** What the tool does, how it operates, feature summary, and two entry points:
-  (1) *Get your data (NSE)* — links to NSE's Security-wise price archive (best fit) and Daily Bhavcopy;
-  (2) *Optimize* — launches the tool. Small-print compliance note at the foot.
-- **`/how` — How it works.** Plain-English guide (the idea, the three steps, the goals, a glossary of every
-  result, and honest limits). The tool is launched from Home's button, so it's not in the nav toggle.
-- **`/tool` — Optimizer** (below). The **Tickers** input was removed; data is **Demo**, **Security-wise**,
-  **Bhavcopy** or **CSV**.
-- A first-access disclaimer **popup** (not a persistent top banner) shows once per disclaimer version; the
-  acknowledgement is shared across pages.
+**A hub of three tools, plus guide pages.** The header nav is Home / Results Guide / How it works / Fixed income /
+Disclaimer; below the landing hero, three buttons launch the tools.
+- **`/` — Landing.** What the tools do, a **three-tool launcher** (Try the demo · Optimize Portfolio · Optimize
+  Bonds), a feature ticker, NSE data links, and a small-print compliance note at the foot.
+- **`/demo` — Demo mini-tool.** A zero-setup tour of both engines on preloaded data — an equity portfolio demo
+  (pick an objective) and a bond demo — each linking out to the full tool.
+- **`/tool` — Optimizer.** Demo / Security-wise / Bhavcopy / CSV data (the live **Tickers** input was removed).
+  Top-level views: **Analysis** and **Rebalance**. CSV **and PDF** export.
+- **`/bonds` — Fixed income.** A separate bond calculator (duration/convexity/DV01 + yield-shift); bonds entered
+  by hand or imported from a bond-terms CSV.
+- **`/how` — How it works** and **`/results` — Results Guide.** Plain-English guide + a field guide to every
+  metric, both restyled to the Figma design (aurora/grid, glassmorphism, floating hero cards).
+- A first-access disclaimer **popup** shows once per disclaimer version; the acknowledgement is shared across pages.
 
 ```
  ┌──────── Inputs (sticky left panel) ────────┐   ┌──────────── Results ─────────────┐

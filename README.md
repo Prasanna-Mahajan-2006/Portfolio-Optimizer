@@ -175,6 +175,15 @@ tests/             pytest suite
 Everything below stays on the "educational calculator" side of the line — no security suggestions, no
 buy/sell/hold, no return promises (see [docs/COMPLIANCE.md](docs/COMPLIANCE.md)).
 
+### v3.4 — Figma-styled guide pages
+- **How it works & Results Guide restyled** to the Finance-Portfolio Figma design: a shared aurora/grid backdrop,
+  glassmorphism surfaces and mono eyebrows. *How it works* uses a four-step alternating flow with colour-tinted
+  glass cards (lime/blue/violet/orange), stat cells, a caution callout and a dark footer; *Results Guide* uses a
+  sticky sidebar index + accordion groups, lime mono math pills, and orange "commonly misread" callouts (VaR,
+  drawdown, the bootstrap projection).
+- **Floating preview cards** now hover around both guide-page heroes (the same "bento" cards as the home hero),
+  shown from ≥1080px and hidden below so they never crowd the text.
+
 ### v3.3 — three tools + a demo hub
 - **Home is now a launcher** for three separate tools, chosen below the hero: **Try the demo** (`/demo`),
   **Optimize Portfolio** (`/tool`) and **Optimize Bonds** (`/bonds`).

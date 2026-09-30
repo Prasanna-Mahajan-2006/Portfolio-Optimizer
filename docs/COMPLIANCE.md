@@ -65,7 +65,9 @@ procedure, and a grievance officer contact (DPDP).
 - For a public site, license data: NSE/BSE data via an authorised vendor (NSE's data arm or licensed redistributors),
   a broker API used within its terms, or global vendors (e.g. Polygon, Twelve Data, EOD Historical Data, Tiingo).
   Check that the licence permits **display to the public** and derived calculations.
-- User-uploaded CSVs: users are responsible for their rights to the data (stated in `/legal`).
+- User-uploaded CSVs: users are responsible for their rights to the data (stated in `/legal`). This now includes
+  the fixed-income tool's **bond-terms CSV import** (`data.parse_bond_csv`, e.g. an NSE debt-segment export) — the
+  same model as the price uploads: pure data-shaping the user brings, no operator-side display licence, no advice.
 - **India G-Sec yield feed (`data.fetch_gsec_curve`, `ENABLE_GSEC_FEED`).** A gated, off-by-default connector for
   pulling a benchmark G-Sec yield curve to pre-fill a suggested bond yield. Same licensing question as any market
   data: **RBI**'s published series are the most openly-redistributable Indian reference, whereas **FBIL** (the
