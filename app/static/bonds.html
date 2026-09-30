@@ -8,9 +8,9 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Space+Mono:wght@400;700&display=swap" />
-  <link rel="stylesheet" href="/styles.css?v=0.15.0" />
+  <link rel="stylesheet" href="/styles.css?v=0.18.0" />
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js" defer></script>
-  <script src="/bonds.js?v=0.1.0" defer></script>
+  <script src="/bonds.js?v=0.2.0" defer></script>
 </head>
 <body>
   <header class="topbar">
@@ -54,6 +54,11 @@
               <button type="button" class="seg-btn" data-bondmode="price">Price</button>
             </div>
           </div>
+          <label class="drop compact" id="bondDrop">
+            <input type="file" id="bondFile" accept=".csv,text/csv" />
+            <span id="bondDropText">Import an <b>NSE debt / bond CSV</b> to fill the table, or <u>browse</u>
+              <br /><small>needs columns for coupon, a maturity (date or years) and a yield or price · <a href="#" id="bondTemplate">download template</a></small></span>
+          </label>
           <div class="scroll"><table class="table bond-table" id="bondTable"></table></div>
           <div class="bond-controls">
             <button type="button" class="ghost" id="bondAdd">+ Add bond</button>

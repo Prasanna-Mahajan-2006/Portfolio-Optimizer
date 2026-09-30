@@ -468,6 +468,7 @@ def test_pages_served():
     assert client.get("/how").status_code == 200  # how-it-works
     assert client.get("/legal").status_code == 200
     assert client.get("/bonds").status_code == 200  # fixed-income tool (separate page)
+    assert client.get("/demo").status_code == 200  # demo mini-tool
     assert b"WiseFolio" in client.get("/").content
     assert b"Try the demo" in client.get("/").content
     assert b"Results guide" in client.get("/results").content

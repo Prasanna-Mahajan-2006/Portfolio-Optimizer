@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>WiseFolio — Demo</title>
+  <meta name="description" content="Try WiseFolio on preloaded data — an equity portfolio demo and a bond demo. Educational, not investment advice." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Space+Mono:wght@400;700&display=swap" />
+  <link rel="stylesheet" href="/styles.css?v=0.18.0" />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js" defer></script>
+  <script src="/demo.js?v=0.1.0" defer></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><rect x="3" y="13" width="4" height="8" rx="1.2" fill="#c3f04b"/><rect x="10" y="8" width="4" height="13" rx="1.2" fill="#c3f04b"/><rect x="17" y="3" width="4" height="18" rx="1.2" fill="#c3f04b"/></svg></span>
+      <a href="/" style="color:inherit;text-decoration:none">WiseFolio</a> <span class="tag">EDU</span>
+    </div>
+    <div class="navwrap">
+      <nav class="seg" aria-label="Pages">
+        <a href="/" class="seg-btn">Home</a>
+        <a href="/results" class="seg-btn">Results Guide</a>
+        <a href="/how" class="seg-btn">How it works</a>
+      </nav>
+      <a class="nav-legal" href="/bonds">Fixed income</a>
+      <a class="nav-legal" href="/legal">Disclaimer</a>
+    </div>
+  </header>
+
+  <main class="bonds-main">
+    <section class="panel results" aria-label="Demo">
+      <div class="results-head">
+        <h2><span class="step">▶</span> Try it — with preloaded data</h2>
+      </div>
+      <p class="hint">A quick, zero-setup tour of both tools on built-in data — no upload needed. When you're ready
+        for your own numbers, open the <a href="/tool">portfolio optimizer</a> or the <a href="/bonds">bond tool</a>.
+        Everything here is hypothetical and for education only.</p>
+
+      <div class="demo-tabs" role="tablist" aria-label="Demo">
+        <button type="button" class="seg-btn active" data-demotab="portfolio">📈 Portfolio demo</button>
+        <button type="button" class="seg-btn" data-demotab="bond">% Bond demo</button>
+      </div>
+
+      <!-- ===== equity / security portfolio demo ===== -->
+      <div id="demoPortfolio">
+        <p class="hint">Six fictional assets (equity, bonds, gold) with synthetic prices. Pick a goal and see the
+          optimised mix — the same maths as the full optimizer.</p>
+        <div class="demo-obj" id="demoObjectives" role="group" aria-label="Objective">
+          <button type="button" class="seg-btn active" data-obj="max_sharpe">Best risk-adjusted</button>
+          <button type="button" class="seg-btn" data-obj="min_volatility">Lowest volatility</button>
+          <button type="button" class="seg-btn" data-obj="risk_parity">Balanced risk</button>
+          <button type="button" class="seg-btn" data-obj="equal_weight">Equal weight</button>
+        </div>
+        <p class="meta" id="eqStatus"></p>
+        <div id="eqOut" hidden>
+          <div class="kpis" id="eqKpis"></div>
+          <div class="cards">
+            <article class="card">
+              <h3>Allocation</h3>
+              <div class="chartbox short"><canvas id="eqAllocChart"></canvas></div>
+              <table class="table" id="eqAllocTable"></table>
+            </article>
+            <article class="card wide">
+              <h3>Historical growth of 1 (hypothetical, rebalanced)</h3>
+              <div class="chartbox"><canvas id="eqGrowthChart"></canvas></div>
+            </article>
+          </div>
+          <a class="demo-openfull" href="/tool">Open the full optimizer — with your own data →</a>
+        </div>
+      </div>
+
+      <!-- ===== bond demo ===== -->
+      <div id="demoBond" hidden>
+        <p class="hint">A short government-bond ladder. See each bond's duration and convexity, the portfolio
+          totals, and how the value would move if yields shifted — the same maths as the full bond tool.</p>
+        <p class="meta" id="bondStatus"></p>
+        <div id="bdOut" hidden>
+          <div class="kpis" id="bdKpis"></div>
+          <div class="cards">
+            <article class="card wide">
+              <h3>Per-bond analytics</h3>
+              <div class="scroll"><table class="table" id="bdTable"></table></div>
+            </article>
+            <article class="card wide">
+              <h3>If yields move — hypothetical parallel shift</h3>
+              <div class="chartbox"><canvas id="bdShiftChart"></canvas></div>
+            </article>
+          </div>
+          <a class="demo-openfull" href="/bonds">Open the full bond tool — enter or upload your own bonds →</a>
+        </div>
+      </div>
+
+      <p class="assumptions">
+        All figures are hypothetical and for education only — not investment, tax or legal advice, nor a
+        recommendation. The demo runs on synthetic/illustrative data. See the <a href="/legal">full disclaimer</a>.
+      </p>
+    </section>
+  </main>
+
+  <footer class="footer">
+    Educational software. The operator is not a SEBI-registered Investment Adviser or Research Analyst, and is not a
+    registered adviser in any other jurisdiction. Consult a registered professional before investing.
+    <a href="/legal">Full disclaimer &amp; privacy notice</a>
+  </footer>
+
+  <!-- First-visit acknowledgement (shared with the other pages) -->
+  <dialog id="welcome" aria-labelledby="welcomeTitle">
+    <h2 id="welcomeTitle">Before you start</h2>
+    <p>WiseFolio is an <b>educational tool</b>. This demo runs hypothetical analysis on built-in data.</p>
+    <ul>
+      <li>Not investment, tax or legal advice, and not a recommendation to buy or sell any security.</li>
+      <li>All results are hypothetical and based on synthetic/illustrative data.</li>
+      <li>We don't ask for personal information and don't store anything.</li>
+    </ul>
+    <div class="dialog-actions">
+      <a href="/legal" class="ghost">Read full terms</a>
+      <button class="primary" id="welcomeBtn">I understand — continue</button>
+    </div>
+  </dialog>
+</body>
+</html>

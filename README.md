@@ -15,7 +15,8 @@ No database, no accounts — every request is computed in memory and thrown away
 
 | URL | What it is |
 |-----|------------|
-| `/` | **Landing** — what the tool does, plus links to download NSE data yourself. |
+| `/` | **Landing** — what the tools do, with a three-tool launcher (Demo · Optimize Portfolio · Optimize Bonds). |
+| `/demo` | **Demo mini-tool** — try both engines on preloaded data: an equity portfolio demo and a bond demo. |
 | `/how` | **How it works** — a plain-English guide to the idea and how to use it. Start here if the finance terms are new to you. |
 | `/results` | **Results Guide** — a field guide to every result tab and metric the tool produces. |
 | `/tool` | **The optimizer** — pick your data, pick a goal, hit run. |
@@ -60,7 +61,8 @@ You bring the data — the tool never fetches live prices. Four ways to feed it 
   the market-value-weighted portfolio aggregates, and a hypothetical **parallel yield-shift** scenario drawn three
   ways (duration-only, duration + convexity, and a full reprice). These are descriptive interest-rate
   *sensitivities* on instruments you define — **not** a security suggestion, a valuation, or a forecast of rates.
-  Yields are **user-entered** by default; an India G-Sec feed exists but is gated off (see Deploy).
+  Enter bonds by hand or **import a bond-terms CSV** (e.g. an NSE debt-segment export). Yields are **user-entered**
+  by default; an India G-Sec feed exists but is gated off (see Deploy).
 - One-click export to **CSV or PDF**, with the disclaimer attached.
 
 New to any of these terms? The [`/how`](app/static/how.html) page explains each one in plain language.
@@ -160,7 +162,7 @@ app/bonds.py       pure fixed-income maths — bond pricing, Macaulay/modified d
 app/data.py        loads/validates data: demo, CSV, NSE parsers, optional yfinance, gated G-Sec yield feed
 app/main.py        FastAPI routes; also serves the static frontend in app/static
 app/static/        landing.html (/), how.html (/how), results.html (/results), index.html (/tool) + app.js,
-                   bonds.html (/bonds) + bonds.js, styles.css, legal.html
+                   bonds.html (/bonds) + bonds.js, demo.html (/demo) + demo.js, styles.css, legal.html
 docs/              PLAN.md (roadmap), COMPLIANCE.md (legal design)
 tests/             pytest suite
 ```
@@ -172,6 +174,17 @@ tests/             pytest suite
 
 Everything below stays on the "educational calculator" side of the line — no security suggestions, no
 buy/sell/hold, no return promises (see [docs/COMPLIANCE.md](docs/COMPLIANCE.md)).
+
+### v3.3 — three tools + a demo hub
+- **Home is now a launcher** for three separate tools, chosen below the hero: **Try the demo** (`/demo`),
+  **Optimize Portfolio** (`/tool`) and **Optimize Bonds** (`/bonds`).
+- **New Demo mini-tool** (`/demo`, `demo.html` / `demo.js`) — a zero-setup tour of both engines on preloaded data:
+  an **equity portfolio demo** (pick an objective, see the optimised mix) and a **bond demo** (a G-Sec-style ladder
+  with duration/convexity and a yield-shift). Links out to the full tools.
+- **Bond tool: import bonds from a CSV** — the fixed-income tool now accepts an uploaded bond-terms file (e.g. an
+  NSE debt-segment export) with a tolerant parser (`data.parse_bond_csv` → `POST /api/bonds/parse`; columns for
+  coupon, a maturity date *or* years, frequency, a yield *or* price, and quantity), alongside manual entry. Same
+  upload model as the price CSVs — the user owns the file's rights.
 
 ### v3.2 — fixed-income analytics (duration & convexity)
 - **New *Fixed income* tool** — a **separate** page at `/bonds` (its own `bonds.html` / `bonds.js`), backed by a

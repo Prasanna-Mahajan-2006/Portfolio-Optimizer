@@ -8,9 +8,9 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Space+Mono:wght@400;700&display=swap" />
-  <link rel="stylesheet" href="/styles.css?v=0.15.0" />
+  <link rel="stylesheet" href="/styles.css?v=0.18.0" />
 </head>
-<body class="landing">
+<body class="landing fx-page">
   <header class="topbar">
     <div class="brand">
       <span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><rect x="3" y="13" width="4" height="8" rx="1.2" fill="#c3f04b"/><rect x="10" y="8" width="4" height="13" rx="1.2" fill="#c3f04b"/><rect x="17" y="3" width="4" height="18" rx="1.2" fill="#c3f04b"/></svg></span>
@@ -29,15 +29,50 @@
 
   <section class="hero">
     <div class="hero-inner">
+      <span class="eyebrow" style="justify-content:center;margin-bottom:16px">Guide · How it works</span>
       <h1 class="grad">How it works</h1>
       <p class="lead">A plain-English guide — no finance degree needed. Here's what the tool does with your data,
-        and what every number on the results screen actually means.</p>
+        in four steps, plus a closer look at the features that make it worth using.</p>
+    </div>
+
+    <!-- Floating finance graphics to fill the hero (illustrative examples, no real figures). -->
+    <div class="hero-deco" aria-hidden="true">
+      <div class="deco deco-anim" style="top:15%;left:3%;--rot:-4deg;--dur:7.5s">
+        <div class="deco-chip"><span class="dh">Growth of 1</span>
+          <svg width="122" height="44" viewBox="0 0 122 44" fill="none">
+            <defs><linearGradient id="hd1" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--lime-deep)" stop-opacity=".35"/><stop offset="1" stop-color="var(--lime-deep)" stop-opacity="0"/></linearGradient></defs>
+            <path d="M2 38 L22 30 L42 34 L62 18 L82 24 L102 9 L120 5 L120 44 L2 44 Z" fill="url(#hd1)"/>
+            <polyline points="2,38 22,30 42,34 62,18 82,24 102,9 120,5" stroke="var(--accent)" stroke-width="2.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+      </div>
+      <div class="deco deco-anim" style="top:12%;right:4%;--rot:4deg;--dur:9s">
+        <div class="deco-chip"><span class="dh">Optimised weights</span>
+          <svg width="46" height="46" viewBox="0 0 42 42">
+            <circle cx="21" cy="21" r="15.9" fill="none" stroke="var(--border)" stroke-width="6"/>
+            <circle cx="21" cy="21" r="15.9" fill="none" stroke="var(--accent)" stroke-width="6" stroke-dasharray="42 58" stroke-dashoffset="25"/>
+            <circle cx="21" cy="21" r="15.9" fill="none" stroke="var(--lime-deep)" stroke-width="6" stroke-dasharray="26 74" stroke-dashoffset="-17"/></svg></div>
+      </div>
+      <div class="deco deco-anim" style="top:52%;left:6%;--rot:-3deg;--dur:8s">
+        <div class="deco-pill"><span class="dot"></span>σ · volatility</div>
+      </div>
+      <div class="deco deco-anim" style="bottom:14%;right:6%;--rot:3deg;--dur:7s">
+        <div class="deco-chip"><span class="dh">Risk contribution</span>
+          <svg width="110" height="40" viewBox="0 0 110 40">
+            <rect x="4" y="18" width="14" height="22" rx="2" fill="var(--lime-deep)"/>
+            <rect x="26" y="8" width="14" height="32" rx="2" fill="var(--accent)"/>
+            <rect x="48" y="24" width="14" height="16" rx="2" fill="var(--muted)"/>
+            <rect x="70" y="14" width="14" height="26" rx="2" fill="var(--accent)"/>
+            <rect x="92" y="28" width="14" height="12" rx="2" fill="var(--muted)"/></svg></div>
+      </div>
+      <div class="deco deco-anim" style="bottom:18%;left:9%;--rot:4deg;--dur:9.5s">
+        <div class="deco-pill">4 objectives</div>
+      </div>
     </div>
   </section>
 
   <!-- THE IDEA -->
   <section class="section">
-    <h2 class="section-title">The idea in one line</h2>
+    <div class="section-head"><span class="eyebrow">The big idea</span>
+      <h2 class="section-title">The idea in one line</h2></div>
     <p class="how-lead">You give the tool a handful of investments and their past prices. It works out
       <b>how to split money among them</b> so you get the most steadiness for the growth you're after — the old
       "don't put all your eggs in one basket," done with maths instead of a hunch.</p>
@@ -48,26 +83,101 @@
     </div>
   </section>
 
-  <!-- 3 STEPS -->
-  <section class="section alt">
-    <h2 class="section-title">Using it — three steps</h2>
-    <ol class="steps how-steps">
-      <li><span class="num">1</span><h3>Bring price history</h3>
-        <p>Pick the stocks or funds you care about and get their past daily prices. You can download them from NSE
-          (links on the home page), try the built-in <b>Demo</b> data, or upload your own CSV. The tool never
-          trades or picks stocks for you — the choice of what to include is always yours.</p></li>
-      <li><span class="num">2</span><h3>Pick a goal</h3>
-        <p>Choose what "good" means to you — steadiest ride, most growth for the risk, or an even split. That's it;
-          the tool does the number-crunching.</p></li>
-      <li><span class="num">3</span><h3>Read the results</h3>
-        <p>You get a suggested split, a risk breakdown, and charts — all clearly labelled, and always compared
-          against a simple "equal amounts" version so you can see if the effort paid off.</p></li>
+  <!-- 4 STEPS — alternating tinted flow -->
+  <section class="section">
+    <div class="section-head">
+      <span class="eyebrow">The workflow</span>
+      <h2 class="section-title">From your data to an answer, in four steps</h2>
+    </div>
+    <ol class="how-flow">
+      <li class="flow-step" data-tone="lime">
+        <div class="flow-card">
+          <span class="fc-ico" aria-hidden="true">📥</span>
+          <h4>Data sources</h4>
+          <div class="statgrid">
+            <div class="statcell"><div class="k">Ways in</div><div class="v sm">Demo · NSE files · CSV</div></div>
+            <div class="statcell"><div class="k">Assets</div><div class="v">2–30</div></div>
+            <div class="statcell"><div class="k">History</div><div class="v sm">≥ 30 rows</div></div>
+            <div class="statcell"><div class="k">Who picks</div><div class="v sm">Always you</div></div>
+          </div>
+        </div>
+        <div class="flow-prose">
+          <span class="flow-num">Step 01</span>
+          <h3>Bring a price history</h3>
+          <p>Pick the stocks or funds you care about and feed in their past prices — the built-in <b>Demo</b> data,
+            NSE Security-wise / Bhavcopy files, or your own CSV. The tool never trades or picks securities for you;
+            the choice of what to include is always yours.</p>
+        </div>
+      </li>
+
+      <li class="flow-step" data-tone="blue">
+        <div class="flow-card">
+          <span class="fc-ico" aria-hidden="true">🎯</span>
+          <h4>Four objectives</h4>
+          <div class="statgrid">
+            <div class="statcell"><div class="k">Balanced</div><div class="v sm">Max Sharpe</div></div>
+            <div class="statcell"><div class="k">Calmest</div><div class="v sm">Min volatility</div></div>
+            <div class="statcell"><div class="k">Even risk</div><div class="v sm">Risk parity</div></div>
+            <div class="statcell"><div class="k">Yardstick</div><div class="v sm">Equal weight</div></div>
+          </div>
+        </div>
+        <div class="flow-prose">
+          <span class="flow-num">Step 02</span>
+          <h3>Pick a goal</h3>
+          <p>Choose what "good" means to you — the steadiest ride, the most growth for the risk, an even split of
+            risk, or a plain equal split as a baseline. That's the only decision; the tool does the number-crunching.</p>
+        </div>
+      </li>
+
+      <li class="flow-step" data-tone="violet">
+        <div class="flow-card">
+          <span class="fc-ico" aria-hidden="true">⚙️</span>
+          <h4>Stateless &amp; private</h4>
+          <div class="statgrid">
+            <div class="statcell"><div class="k">Processing</div><div class="v sm">In memory</div></div>
+            <div class="statcell"><div class="k">Accounts</div><div class="v sm">None</div></div>
+            <div class="statcell"><div class="k">Stored</div><div class="v">0 bytes</div></div>
+            <div class="statcell"><div class="k">Engine</div><div class="v sm">NumPy · SciPy</div></div>
+          </div>
+        </div>
+        <div class="flow-prose">
+          <span class="flow-num">Step 03</span>
+          <h3>Run the maths</h3>
+          <p>Hit run and the optimiser solves for your objective in the browser round-trip — no sign-up, nothing
+            uploaded to keep. Your file is parsed in memory to compute the result and then discarded.</p>
+        </div>
+      </li>
+
+      <li class="flow-step" data-tone="orange">
+        <div class="flow-card">
+          <span class="fc-ico" aria-hidden="true">📊</span>
+          <h4>What you get</h4>
+          <div class="statgrid">
+            <div class="statcell"><div class="k">Result tabs</div><div class="v">5</div></div>
+            <div class="statcell"><div class="k">Compared to</div><div class="v sm">Equal weight</div></div>
+            <div class="statcell"><div class="k">Export</div><div class="v sm">CSV · PDF</div></div>
+            <div class="statcell"><div class="k">Framing</div><div class="v sm">Hypothetical</div></div>
+          </div>
+        </div>
+        <div class="flow-prose">
+          <span class="flow-num">Step 04</span>
+          <h3>Read the results</h3>
+          <p>You get a suggested split, a risk breakdown and charts — all clearly labelled and always shown next to a
+            simple "equal amounts" baseline, so you can see whether the effort paid off.</p>
+          <div class="callout">
+            <span class="clabel">Keep in mind</span>
+            Every figure is <b>historical and hypothetical</b> — a description of the past, not advice or a forecast.
+            The <a href="/results">Results guide</a> explains each number in plain language.
+          </div>
+        </div>
+      </li>
     </ol>
   </section>
 
   <!-- GOALS -->
   <section class="section">
-    <h2 class="section-title">The goals, in plain English</h2>
+    <div class="section-head"><span class="eyebrow">Objectives</span>
+      <h2 class="section-title">The goals, in plain English</h2></div>
     <div class="how-grid">
       <div class="how-card"><b>Best risk-adjusted return</b>
         <p>The most growth for each unit of bumpiness you take on. A sensible all-rounder starting point.</p></div>
@@ -80,33 +190,22 @@
     </div>
   </section>
 
-  <!-- READING RESULTS -->
+  <!-- POINTER TO THE RESULTS GUIDE -->
   <section class="section alt">
-    <h2 class="section-title">Reading your results</h2>
-    <dl class="how-glossary">
-      <div><dt>Allocation (weights)</dt><dd>How much of your money goes into each holding — the tool's main answer.</dd></div>
-      <div><dt>Risk share</dt><dd>How much of the portfolio's total wobble comes from each holding. A small position in a jumpy stock can carry a big risk share.</dd></div>
-      <div><dt>Volatility</dt><dd>How bumpy the ride is — bigger means larger swings up and down.</dd></div>
-      <div><dt>Max drawdown</dt><dd>The worst peak-to-bottom drop over the period — the stomach test.</dd></div>
-      <div><dt>Sharpe ratio</dt><dd>Growth earned per unit of bumpiness. Higher is better; it rewards smooth gains over wild ones.</dd></div>
-      <div><dt>Value-at-Risk (VaR / CVaR)</dt><dd>A sense of a bad day — roughly how much you might be down on an unusually poor day.</dd></div>
-      <div><dt>Efficient frontier</dt><dd>A menu of the best possible mixes: for each level of risk, the highest return you could have got. Your portfolio is plotted on it.</dd></div>
-      <div><dt>Correlation</dt><dd>Whether two holdings tend to move together. Low or opposite movers are what give real diversification.</dd></div>
-      <div><dt>Correlation in a downturn</dt><dd>The catch with diversification: in a crash, things that normally drift apart often fall together, so correlations climb toward 1 exactly when you most need the cushion. The tool shows this two ways — a line of average correlation over time next to your drawdowns, and a side-by-side "normal periods vs worst drawdowns" comparison.</dd></div>
-      <div><dt>Named historical stress tests</dt><dd>Instead of only a simulation, a replay of three real crashes — 2008, March 2020 and 2022 — showing the worst drop and worst single day from actual history. It replays <i>your</i> optimized mix through each crash using the price history you uploaded, and you can drop in a NIFTY 50 file to overlay the market. Only the windows your data covers light up.</dd></div>
-      <div><dt>Rebalancing to a target</dt><dd>Once you have a target mix, the tool works out the trades to get there from what you already hold — and compares ways to do it with the fewest trades, the least realised gain, or by adding new cash instead of selling. It's arithmetic toward the target <i>you</i> chose, never a suggestion to buy or sell anything.</dd></div>
-      <div><dt>Forward projection</dt><dd>A <i>range</i> of possible one-year outcomes, drawn by resampling your own price history thousands of times (a simulation). It's shown as a fan of percentile bands, not a single number — because it's a hypothetical illustration of past volatility, not a prediction of what will happen.</dd></div>
-      <div><dt>Macaulay duration</dt><dd>For a bond, the average time (in years) until you get your money back, weighting each coupon and the principal by its present value. A zero-coupon bond's duration equals its maturity; coupons pull it shorter.</dd></div>
-      <div><dt>Modified duration</dt><dd>Roughly the percent a bond's price falls if its yield rises by one percentage point — the straight-line (first-order) rate sensitivity. Longer duration means bigger price swings when rates move.</dd></div>
-      <div><dt>Convexity</dt><dd>The curve the straight line misses: bond prices don't fall in a perfectly straight line as yields rise. Convexity is the second-order correction, and it works in the holder's favour — prices fall a little less, and rise a little more, than duration alone suggests.</dd></div>
-      <div><dt>DV01</dt><dd>The change in a bond's price for a one-basis-point (0.01%) move in yield — a small, concrete "how much per tiny wiggle" number.</dd></div>
-      <div><dt>Yield-shift scenario</dt><dd>A hypothetical picture of how your bonds' value would move if yields shifted up or down in parallel — drawn three ways (a full reprice, the duration-only straight line, and duration + convexity). It assumes a single parallel move and ignores credit and liquidity; it's a sensitivity, not a forecast of rates.</dd></div>
-    </dl>
+    <div class="section-head">
+      <span class="eyebrow">Every number, explained</span>
+      <h2 class="section-title">Not sure what a metric means?</h2>
+    </div>
+    <p class="how-lead">The <a href="/results"><b>Results guide</b></a> is a searchable field guide to every number,
+      chart and colour the tool produces — grouped by topic, each with a plain-English definition, its mathematical
+      notation, and a caution note where a metric is easy to misread.</p>
+    <div class="how-cta"><a class="btn-primary" href="/results">Open the Results guide →</a></div>
   </section>
 
   <!-- SIGNATURE FEATURE: correlation regime -->
   <section class="section">
-    <h2 class="section-title">A closer look: does your safety net hold in a crash?</h2>
+    <div class="section-head"><span class="eyebrow">Signature feature</span>
+      <h2 class="section-title">Does your safety net hold in a crash?</h2></div>
     <p class="how-lead">Spreading your money out only protects you if your holdings don't all drop at once. The
       catch — and it's a big one — is that in a real crash they often <i>do</i>: things that normally drift apart
       get dragged down together. <b>WiseFolio</b> is one of the few tools that shows you this head-on, instead of
@@ -124,7 +223,8 @@
 
   <!-- FEATURE: named historical stress tests -->
   <section class="section alt">
-    <h2 class="section-title">See it in 2008, 2020 and 2022 — for real</h2>
+    <div class="section-head"><span class="eyebrow">Real history</span>
+      <h2 class="section-title">See it in 2008, 2020 and 2022 — for real</h2></div>
     <p class="how-lead">Simulations imagine crashes. <b>WiseFolio</b> can also show you real ones: how the market
       actually fell in the <b>2008 crisis</b>, the <b>March 2020 COVID crash</b>, and the <b>2022 downturn</b> —
       the worst drop and the worst single day, drawn from real NSE history rather than a model.</p>
@@ -141,7 +241,8 @@
 
   <!-- FEATURE: rebalancing to a target -->
   <section class="section">
-    <h2 class="section-title">Get to the target — with the fewest trades, or the least tax</h2>
+    <div class="section-head"><span class="eyebrow">Getting there</span>
+      <h2 class="section-title">Get to the target — fewest trades, or least tax</h2></div>
     <p class="how-lead">Knowing a target mix is only half the job; you still have to get there from what you
       already own. Tell <b>WiseFolio</b> your current holdings and it works out the trades — and shows you the
       trade-offs, because the tidy "rebalance everything" answer is rarely the cheapest one.</p>
@@ -160,7 +261,8 @@
 
   <!-- FEATURE: forward projection -->
   <section class="section alt">
-    <h2 class="section-title">A look ahead — a range, not a crystal ball</h2>
+    <div class="section-head"><span class="eyebrow">A look ahead</span>
+      <h2 class="section-title">A range, not a crystal ball</h2></div>
     <p class="how-lead">People always want to know "so what happens next?" <b>WiseFolio</b> answers the only honest
       way a tool can: it replays your own history thousands of times to sketch a <b>range</b> of possible one-year
       paths — never a single number, and never a promise. If the future looks nothing like the past, the range
@@ -177,10 +279,12 @@
 
   <!-- FEATURE: fixed income (duration & convexity) -->
   <section class="section">
-    <h2 class="section-title">Bonds: how far do prices move when rates change?</h2>
+    <div class="section-head"><span class="eyebrow">Separate tool · Fixed income</span>
+      <h2 class="section-title">Bonds: how far do prices move when rates change?</h2></div>
     <p class="how-lead">The <a href="/bonds"><b>Fixed income</b></a> tool is a separate calculator for bonds, on its
-      own page. Enter a few bonds — coupon, maturity, frequency and a yield (or a price) — and it works out each
-      bond's <b>duration</b> and <b>convexity</b>, then shows, as a hypothetical picture, how the whole set's value
+      own page. Enter a few bonds — coupon, maturity, frequency and a yield (or a price), or <b>upload a bond CSV</b>
+      (such as an NSE debt-segment export) — and it works out each bond's <b>duration</b> and <b>convexity</b>, then
+      shows, as a hypothetical picture, how the whole set's value
       would move if yields rose or fell. It never suggests a bond or calls where rates are heading; it just does the
       arithmetic.</p>
     <div class="how-grid">
@@ -198,7 +302,8 @@
 
   <!-- LIMITS -->
   <section class="section">
-    <h2 class="section-title">Honest limits</h2>
+    <div class="section-head"><span class="eyebrow">The fine print</span>
+      <h2 class="section-title">Honest limits</h2></div>
     <ul class="how-limits">
       <li><b>The past isn't the future.</b> Everything is based on history, which is a rough guide at best — not a forecast.
         The forward projection is a hypothetical simulation of that history (a range, not a prediction), and can be wrong.</li>
@@ -212,7 +317,7 @@
     </div>
   </section>
 
-  <footer class="compliance">
+  <footer class="compliance dark">
     <p><b>Important:</b> Educational software only. Not investment, tax or legal advice, not a recommendation to buy
       or sell any security, and not a guarantee of future results. Past performance does not indicate future results.
       Consult an appropriately registered professional before investing. <a href="/legal">Full disclaimer &amp; privacy notice.</a></p>

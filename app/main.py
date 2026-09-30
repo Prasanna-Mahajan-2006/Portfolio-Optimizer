@@ -102,6 +102,10 @@ class BondPortfolioRequest(BaseModel):
     shift_max_bps: int = Field(200, ge=25, le=500)
 
 
+class BondCsvRequest(BaseModel):
+    csv_text: str = Field(..., max_length=MAX_CSV_CHARS)
+
+
 class RebalanceRequest(BaseModel):
     assets: list[str] = Field(..., min_length=2, max_length=data.MAX_ASSETS)
     target_weights: list[float] = Field(..., min_length=2, max_length=data.MAX_ASSETS)
@@ -327,6 +331,21 @@ def bonds_analyze(req: BondPortfolioRequest):
         raise HTTPException(status_code=422, detail=str(exc)) from exc
 
 
+@app.post("/api/bonds/parse")
+def bonds_parse(req: BondCsvRequest):
+    """Reshape an uploaded bond-terms CSV (e.g. an NSE debt-segment export) into entry-table rows.
+
+    Pure data-shaping — it reads the coupon, maturity, frequency, yield/price and quantity columns
+    and returns rows for the tool's table. The user owns the rights to any file they upload (same
+    model as the price CSVs). No advice, no security picks.
+    """
+    try:
+        rows, mode, warnings = data.parse_bond_csv(req.csv_text)
+    except data.DataError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    return {"bonds": rows, "mode": mode, "warnings": warnings}
+
+
 @app.get("/api/gsec-curve")
 def gsec_curve():
     """India G-Sec benchmark yield curve — a LOCAL/GATED convenience for pre-filling a suggested
@@ -355,6 +374,12 @@ def tool():
 def bonds_tool():
     """The fixed-income calculator — a separate tool from the equity optimizer."""
     return FileResponse(STATIC / "bonds.html")
+
+
+@app.get("/demo")
+def demo_tool():
+    """The demo mini-tool — try both the equity optimizer and the bond tool on preloaded data."""
+    return FileResponse(STATIC / "demo.html")
 
 
 @app.get("/results")

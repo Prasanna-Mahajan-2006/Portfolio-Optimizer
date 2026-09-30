@@ -98,7 +98,9 @@ Browser (static HTML/JS + Chart.js)  ──JSON──►  FastAPI  ──►  da
   "drift vs. model weights" idea.)
 - **Fixed-income duration & convexity (standalone bond analyzer).** ✅ *Built.* A **separate tool** on its own
   page (`/bonds` → `bonds.html` / `bonds.js`; pure `app/bonds.py`; `POST /api/bonds`), kept apart from the equity
-  optimizer, where the user defines bonds (coupon, maturity,
+  optimizer, and reachable (with the optimizer and the demo) from the home-page launcher, where the user defines
+  bonds by hand **or imports a bond-terms CSV** (`data.parse_bond_csv` → `POST /api/bonds/parse`; e.g. an NSE
+  debt-segment export — same upload model as the price CSVs), with coupon, maturity,
   frequency, and a yield or price) and gets each bond's price, **Macaulay/modified duration**, **convexity** and
   **DV01**, market-value-weighted portfolio aggregates, and a hypothetical **parallel yield-shift** scenario
   (duration-only vs duration+convexity vs full reprice). Descriptive rate *sensitivities* on user-defined

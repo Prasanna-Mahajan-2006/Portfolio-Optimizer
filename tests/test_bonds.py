@@ -161,3 +161,56 @@ def test_api_gsec_curve_disabled_by_default():
     d = r.json()
     assert d["enabled"] is False
     assert "message" in d
+
+
+# ---------------------------------------------------------------- bond CSV import
+
+def test_parse_bond_csv_dates_and_yields():
+    from app import data
+    csv = ("Security,Coupon Rate,Maturity Date,YTM,Quantity\n"
+           "GS 7.10 2034,7.10,15-Aug-2034,7.25,100\n"
+           "GS 6.50 2028,6.5,30-Jun-2028,6.9,50\n")
+    rows, mode, warnings = data.parse_bond_csv(csv)
+    assert mode == "yield"
+    assert len(rows) == 2
+    assert rows[0]["coupon"] == 7.10 and rows[0]["yield"] == 7.25
+    assert rows[0]["maturity"] > 5  # 2034 is several years out
+    assert rows[1]["quantity"] == 50
+
+
+def test_parse_bond_csv_years_freqword_price_and_decimal_coupon():
+    from app import data
+    csv = ("name,coupon,tenor,freq,price,qty\n"
+           "BondA,7,5,Semi-annual,99.5,10\n"
+           "BondB,0.065,10,2,101,20\n")  # 0.065 -> 6.5%
+    rows, mode, warnings = data.parse_bond_csv(csv)
+    assert mode == "price"
+    assert rows[0]["freq"] == 2 and rows[0]["maturity"] == 5
+    assert rows[0]["price"] == 99.5
+    assert rows[1]["coupon"] == 6.5
+
+
+def test_parse_bond_csv_missing_columns_raises():
+    from app import data
+    with pytest.raises(data.DataError):
+        data.parse_bond_csv("foo,bar\n1,2\n")
+
+
+def test_api_bonds_parse_then_analyze():
+    csv = "name,coupon,maturity_years,ytm,quantity\nA,7,5,7.1,100\nB,6.5,10,7.3,100\n"
+    r = client.post("/api/bonds/parse", json={"csv_text": csv})
+    assert r.status_code == 200, r.text
+    d = r.json()
+    assert d["mode"] == "yield" and len(d["bonds"]) == 2
+    # The parsed rows drive a normal analysis (convert percents -> decimals like the UI does).
+    bonds = [{"label": b["label"], "face": 100, "coupon_rate": b["coupon"] / 100,
+              "maturity_years": b["maturity"], "freq": b["freq"], "ytm": b["yield"] / 100,
+              "quantity": b["quantity"]} for b in d["bonds"]]
+    r2 = client.post("/api/bonds", json={"bonds": bonds})
+    assert r2.status_code == 200, r2.text
+    assert r2.json()["portfolio"]["count"] == 2
+
+
+def test_api_bonds_parse_bad_csv_is_422():
+    r = client.post("/api/bonds/parse", json={"csv_text": "nope"})
+    assert r.status_code == 422

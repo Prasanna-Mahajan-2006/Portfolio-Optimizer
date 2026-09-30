@@ -8,9 +8,9 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Space+Mono:wght@400;700&display=swap" />
-  <link rel="stylesheet" href="/styles.css?v=0.15.0" />
+  <link rel="stylesheet" href="/styles.css?v=0.18.0" />
 </head>
-<body class="landing">
+<body class="landing fx-page">
   <header class="topbar">
     <div class="brand">
       <span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><rect x="3" y="13" width="4" height="8" rx="1.2" fill="#c3f04b"/><rect x="10" y="8" width="4" height="13" rx="1.2" fill="#c3f04b"/><rect x="17" y="3" width="4" height="18" rx="1.2" fill="#c3f04b"/></svg></span>
@@ -29,9 +29,39 @@
 
   <section class="hero">
     <div class="hero-inner">
+      <span class="eyebrow" style="justify-content:center;margin-bottom:16px">Guide · Results</span>
       <h1 class="grad">Results guide</h1>
-      <p class="lead">Ran the tool and not sure what you're looking at? This is a field guide to every screen it
-        produces — the five result tabs, and what each number, chart and colour actually means.</p>
+      <p class="lead">Ran the tool and not sure what you're looking at? A field guide to every screen it produces —
+        the five result tabs, and each number, chart and colour, grouped by topic with its mathematical notation.</p>
+    </div>
+
+    <!-- Floating metric graphics to fill the hero (illustrative examples, no real figures). -->
+    <div class="hero-deco" aria-hidden="true">
+      <div class="deco deco-anim" style="top:16%;left:4%;--rot:-4deg;--dur:7.5s">
+        <div class="deco-chip"><span class="dh">Sharpe ratio</span><span class="dv">1.24<span class="up"> ▲</span></span></div>
+      </div>
+      <div class="deco deco-anim" style="top:13%;right:4%;--rot:4deg;--dur:9s">
+        <div class="deco-chip"><span class="dh">Efficient frontier</span>
+          <svg width="120" height="46" viewBox="0 0 120 46" fill="none">
+            <line x1="6" y1="42" x2="116" y2="42" stroke="var(--border)"/>
+            <line x1="6" y1="6" x2="6" y2="42" stroke="var(--border)"/>
+            <path d="M10 40 C 40 34 52 16 78 12 C 96 9 108 7 116 5" stroke="var(--accent)" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+            <circle cx="82" cy="11" r="3.4" fill="var(--ink)"/>
+            <circle cx="46" cy="27" r="2.6" fill="var(--muted)"/><circle cx="66" cy="21" r="2.6" fill="var(--muted)"/></svg></div>
+      </div>
+      <div class="deco deco-anim" style="top:53%;right:7%;--rot:3deg;--dur:8s">
+        <div class="deco-pill"><span class="dot" style="background:var(--bad)"></span>VaR₉₅</div>
+      </div>
+      <div class="deco deco-anim" style="bottom:14%;left:5%;--rot:3deg;--dur:7s">
+        <div class="deco-chip"><span class="dh">Allocation</span>
+          <svg width="44" height="44" viewBox="0 0 42 42">
+            <circle cx="21" cy="21" r="15.9" fill="none" stroke="var(--border)" stroke-width="6"/>
+            <circle cx="21" cy="21" r="15.9" fill="none" stroke="var(--accent)" stroke-width="6" stroke-dasharray="40 60" stroke-dashoffset="25"/>
+            <circle cx="21" cy="21" r="15.9" fill="none" stroke="var(--lime-deep)" stroke-width="6" stroke-dasharray="30 70" stroke-dashoffset="-15"/></svg></div>
+      </div>
+      <div class="deco deco-anim" style="bottom:19%;left:34%;--rot:-3deg;--dur:9.5s">
+        <div class="deco-pill">ρ · correlation</div>
+      </div>
     </div>
   </section>
 
@@ -71,30 +101,87 @@
     </div>
   </section>
 
-  <!-- EVERY NUMBER EXPLAINED -->
+  <!-- EVERY NUMBER EXPLAINED — sidebar index + accordion groups -->
   <section class="section alt">
     <div class="section-head">
       <span class="eyebrow">The glossary</span>
       <h2 class="section-title">Every number, explained</h2>
     </div>
-    <dl class="how-glossary">
-      <div><dt>Allocation (weights)</dt><dd>How much of your money goes into each holding — the tool's main answer. They always add up to 100%.</dd></div>
-      <div><dt>Risk share</dt><dd>How much of the portfolio's total wobble comes from each holding. A small position in a jumpy stock can carry a big risk share.</dd></div>
-      <div><dt>Expected return</dt><dd>The average yearly return implied by your history for the chosen mix. Backward-looking — a description of the past, not a promise.</dd></div>
-      <div><dt>Volatility</dt><dd>How bumpy the ride is — bigger means larger swings up and down.</dd></div>
-      <div><dt>Sharpe ratio</dt><dd>Growth earned per unit of bumpiness, above the risk-free rate. Higher is better; it rewards smooth gains over wild ones.</dd></div>
-      <div><dt>Max drawdown</dt><dd>The worst peak-to-bottom drop over the period — the stomach test.</dd></div>
-      <div><dt>Value-at-Risk (VaR / CVaR)</dt><dd>A sense of a bad day — roughly how much you might be down on an unusually poor day, and the average of the worst days (CVaR).</dd></div>
-      <div><dt>Efficient frontier</dt><dd>A menu of the best possible mixes: for each level of risk, the highest return you could have got. Your portfolio is plotted on it, next to the individual assets and the equal-weight point.</dd></div>
-      <div><dt>Growth of 1 (hypothetical)</dt><dd>What one unit of money would have done over the period under a constant, rebalanced version of the mix — drawn against the equal-weight baseline so you can see if the effort paid off.</dd></div>
-      <div><dt>Correlation</dt><dd>Whether two holdings tend to move together. Low or opposite movers are what give real diversification. Red = move together, pale = move apart.</dd></div>
-      <div><dt>Correlation in a downturn</dt><dd>The catch: in a crash, things that normally drift apart often fall together, so correlations climb toward 1 exactly when you most need the cushion. Shown as a line over time and a "normal vs worst drawdowns" comparison.</dd></div>
-      <div><dt>Rebalancing trades</dt><dd>The buys and sells to move from what you hold to the target — with a no-trade band (fewest trades), a least-realised-gain path, and an add-cash-only path. Arithmetic toward the target <i>you</i> chose, never a suggestion to buy or sell.</dd></div>
-      <div><dt>Realised gain (estimate)</dt><dd>An illustrative average-cost figure of the capital gain a rebalance would realise, if you enter cost basis. A rough estimate to compare paths — <b>not</b> tax advice.</dd></div>
-      <div><dt>Projection fan</dt><dd>Shaded bands showing where the middle 50% and 90% of simulated one-year paths landed, with the median. The band <i>is</i> the "confidence" — its width is your history's volatility, not a prediction.</dd></div>
-      <div><dt>Macaulay / modified duration</dt><dd>(Fixed income) Macaulay is a bond's present-value-weighted average time to repayment, in years; modified duration turns that into the percent a price moves for a 1-point yield change. Longer = more rate-sensitive.</dd></div>
-      <div><dt>Convexity &amp; DV01</dt><dd>(Fixed income) Convexity is the curve that duration's straight line misses — it works in the holder's favour. DV01 is the price change for a one-basis-point yield move. Both are hypothetical sensitivities, not forecasts.</dd></div>
-    </dl>
+    <div class="guide">
+      <aside class="guide-nav" aria-label="Glossary sections">
+        <a href="#gp-alloc" class="active" data-jump><span class="gn-ix">01</span> Allocation &amp; risk</a>
+        <a href="#gp-down" data-jump><span class="gn-ix">02</span> Downside &amp; frontier</a>
+        <a href="#gp-div" data-jump><span class="gn-ix">03</span> Diversification</a>
+        <a href="#gp-rebal" data-jump><span class="gn-ix">04</span> Rebalancing &amp; projection</a>
+        <a href="#gp-fi" data-jump><span class="gn-ix">05</span> Fixed income</a>
+      </aside>
+
+      <div class="guide-body">
+        <section class="guide-group" id="gp-alloc">
+          <h2>Allocation &amp; risk</h2>
+          <p class="gg-sub">The core answer and the headline risk numbers on the Primary tab.</p>
+          <details class="acc" open><summary>Allocation (weights) <span class="mathpill">Σ w = 1</span></summary>
+            <div class="acc-body"><p>How much of your money goes into each holding — the tool's main answer. The weights always add up to 100%.</p></div></details>
+          <details class="acc"><summary>Risk share</summary>
+            <div class="acc-body"><p>How much of the portfolio's total wobble comes from each holding. A small position in a jumpy stock can carry a big risk share.</p></div></details>
+          <details class="acc"><summary>Expected return <span class="mathpill">μ</span></summary>
+            <div class="acc-body"><p>The average yearly return implied by your history for the chosen mix. Backward-looking — a description of the past, not a promise.</p></div></details>
+          <details class="acc"><summary>Volatility <span class="mathpill">σ</span></summary>
+            <div class="acc-body"><p>How bumpy the ride is — bigger means larger swings up and down.</p></div></details>
+          <details class="acc"><summary>Sharpe ratio <span class="mathpill">(μ − r<sub>f</sub>) ⁄ σ</span></summary>
+            <div class="acc-body"><p>Growth earned per unit of bumpiness, above the risk-free rate. Higher is better; it rewards smooth gains over wild ones.</p></div></details>
+        </section>
+
+        <section class="guide-group" id="gp-down">
+          <h2>Downside &amp; the frontier</h2>
+          <p class="gg-sub">What a bad stretch looks like, and where your mix sits among all the possible ones.</p>
+          <details class="acc"><summary>Max drawdown <span class="mathpill">MDD</span></summary>
+            <div class="acc-body"><p>The worst peak-to-bottom drop over the period — the stomach test.</p>
+              <div class="callout"><span class="clabel">Commonly misread</span>It's the deepest historical fall in <i>this</i> window, not a cap on future losses — a worse drop can always happen.</div></div></details>
+          <details class="acc"><summary>Value-at-Risk / CVaR <span class="mathpill">VaR₉₅</span></summary>
+            <div class="acc-body"><p>A sense of a bad day — roughly how much you might be down on an unusually poor day (VaR), and the average of the worst days beyond it (CVaR).</p>
+              <div class="callout"><span class="clabel">Commonly misread</span>VaR is a threshold, <b>not a worst case</b>: on the bad 5% of days losses can be far larger. It's a historical estimate, not a guarantee.</div></div></details>
+          <details class="acc"><summary>Efficient frontier</summary>
+            <div class="acc-body"><p>A menu of the best possible mixes: for each level of risk, the highest return you could have got. Your portfolio is plotted on it, next to the individual assets and the equal-weight point.</p></div></details>
+          <details class="acc"><summary>Growth of 1 (hypothetical)</summary>
+            <div class="acc-body"><p>What one unit of money would have done over the period under a constant, rebalanced version of the mix — drawn against the equal-weight baseline so you can see if the effort paid off.</p></div></details>
+        </section>
+
+        <section class="guide-group" id="gp-div">
+          <h2>Diversification</h2>
+          <p class="gg-sub">Whether your holdings actually spread the risk — including when it matters most.</p>
+          <details class="acc"><summary>Correlation <span class="mathpill">ρ</span></summary>
+            <div class="acc-body"><p>Whether two holdings tend to move together. Low or opposite movers are what give real diversification. Red = move together, pale = move apart.</p></div></details>
+          <details class="acc"><summary>Correlation in a downturn</summary>
+            <div class="acc-body"><p>The catch: in a crash, things that normally drift apart often fall together, so correlations climb toward 1 exactly when you most need the cushion. Shown as a line over time and a "normal vs worst drawdowns" comparison.</p></div></details>
+        </section>
+
+        <section class="guide-group" id="gp-rebal">
+          <h2>Rebalancing &amp; projection</h2>
+          <p class="gg-sub">Getting to a target you chose, and a range of hypothetical futures.</p>
+          <details class="acc"><summary>Rebalancing trades</summary>
+            <div class="acc-body"><p>The buys and sells to move from what you hold to the target — with a no-trade band (fewest trades), a least-realised-gain path, and an add-cash-only path. Arithmetic toward the target <i>you</i> chose, never a suggestion to buy or sell.</p></div></details>
+          <details class="acc"><summary>Realised gain (estimate)</summary>
+            <div class="acc-body"><p>An illustrative average-cost figure of the capital gain a rebalance would realise, if you enter cost basis. A rough estimate to compare paths.</p>
+              <div class="callout"><span class="clabel">Not tax advice</span>It ignores tax lots, holding period, short/long-term treatment and costs — use it to compare paths, not to file a return.</div></div></details>
+          <details class="acc"><summary>Projection fan <span class="mathpill">p5–p95</span></summary>
+            <div class="acc-body"><p>Shaded bands showing where the middle 50% and 90% of simulated one-year paths landed, with the median. The band's width is your history's volatility.</p>
+              <div class="callout"><span class="clabel">Commonly misread</span>The fan is a <b>block-bootstrap simulation of your own past</b>, not a forecast. It's a range of hypotheticals, never a prediction, target or performance claim.</div></div></details>
+        </section>
+
+        <section class="guide-group" id="gp-fi">
+          <h2>Fixed income</h2>
+          <p class="gg-sub">From the separate <a href="/bonds">bond tool</a> — interest-rate sensitivities, not forecasts.</p>
+          <details class="acc"><summary>Macaulay / modified duration <span class="mathpill">D · D*</span></summary>
+            <div class="acc-body"><p>Macaulay is a bond's present-value-weighted average time to repayment, in years; modified duration turns that into the percent a price moves for a one-point yield change. Longer = more rate-sensitive.</p></div></details>
+          <details class="acc"><summary>Convexity &amp; DV01 <span class="mathpill">C</span></summary>
+            <div class="acc-body"><p>Convexity is the curve that duration's straight line misses — it works in the holder's favour. DV01 is the price change for a one-basis-point yield move.</p>
+              <div class="callout"><span class="clabel">A sensitivity</span>Both assume a single parallel yield move and ignore credit, liquidity and options — how a price would <i>respond</i>, not a forecast of rates.</div></div></details>
+          <details class="acc"><summary>Yield-shift scenario</summary>
+            <div class="acc-body"><p>A hypothetical picture of how your bonds' value would move if yields shifted in parallel — drawn three ways (a full reprice, the duration-only straight line, and duration + convexity).</p></div></details>
+        </section>
+      </div>
+    </div>
   </section>
 
   <!-- READING THE CHARTS -->
@@ -122,11 +209,31 @@
     </div>
   </section>
 
-  <footer class="compliance">
+  <footer class="compliance dark">
     <p><b>Important:</b> Educational software only. Every figure here is hypothetical and based on historical data
       you provide — not investment, tax or legal advice, not a recommendation to buy or sell any security, and not a
       guarantee of future results. Past performance does not indicate future results.
       <a href="/legal">Full disclaimer &amp; privacy notice.</a></p>
   </footer>
+
+  <script>
+    // Highlight the sidebar entry for the group currently in view, and smooth-scroll on click.
+    (() => {
+      const links = [...document.querySelectorAll(".guide-nav a[data-jump]")];
+      const byId = new Map(links.map((a) => [a.getAttribute("href").slice(1), a]));
+      const groups = [...document.querySelectorAll(".guide-group")];
+      if (!groups.length) return;
+      const setActive = (id) => links.forEach((a) => a.classList.toggle("active", a.getAttribute("href") === "#" + id));
+      const obs = new IntersectionObserver((entries) => {
+        const vis = entries.filter((e) => e.isIntersecting).sort((a, b) => b.intersectionRatio - a.intersectionRatio);
+        if (vis[0]) setActive(vis[0].target.id);
+      }, { rootMargin: "-30% 0px -60% 0px", threshold: [0, 0.25, 0.5, 1] });
+      groups.forEach((g) => obs.observe(g));
+      links.forEach((a) => (a.onclick = (e) => {
+        const el = document.getElementById(a.getAttribute("href").slice(1));
+        if (el) { e.preventDefault(); el.scrollIntoView({ behavior: "smooth", block: "start" }); setActive(el.id); }
+      }));
+    })();
+  </script>
 </body>
 </html>

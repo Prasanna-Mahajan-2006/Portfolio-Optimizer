@@ -442,6 +442,138 @@ def combine_nse_files(
     return parse_nse_archive(files, min_rows=min_rows)
 
 
+# ---------------------------------------------------------------- bond term files (fixed income)
+
+# Column-name aliases for a bond-terms CSV (e.g. an NSE debt-segment export the user downloads).
+# Matched case-insensitively after stripping BOM/spaces. The user owns the rights to any file they
+# upload (same model as the price CSVs) — this is pure reshaping, no advice and no security picks.
+_BOND_ALIASES = {
+    "label": ("label", "name", "security", "securityname", "description", "descriptor", "symbol", "isin", "scrip"),
+    "coupon": ("coupon", "couponrate", "coupon rate", "coupon%", "coupon (%)", "couponpct", "coupon_rate"),
+    "maturity_years": ("maturityyears", "maturity years", "maturity (yrs)", "maturityyrs", "tenor", "tenoryears", "tenor (yrs)", "years", "termyears"),
+    "maturity_date": ("maturitydate", "maturity date", "maturity", "maturitydt", "redemptiondate", "redemption date", "redemption"),
+    "freq": ("freq", "frequency", "couponfrequency", "coupon frequency", "couponsperyear", "payfrequency", "payment frequency"),
+    "ytm": ("ytm", "yield", "yield%", "yield (%)", "yieldtomaturity", "ytm%", "yieldpct"),
+    "price": ("price", "cleanprice", "clean price", "dirtyprice", "lastprice", "ltp", "tradedprice"),
+    "quantity": ("quantity", "qty", "units", "facevalue", "face value", "amount", "nominal", "holding"),
+}
+_FREQ_WORDS = {"annual": 1, "annually": 1, "yearly": 1, "semiannual": 2, "semi-annual": 2, "semi annual": 2,
+               "halfyearly": 2, "half-yearly": 2, "quarterly": 4, "monthly": 12}
+MAX_BONDS = 30
+
+
+def _bond_col(cols: list[str], key: str) -> str | None:
+    """Find the column for a bond field: exact alias first, then a loose 'contains' fallback."""
+    names = _BOND_ALIASES[key]
+    for n in names:
+        if n in cols:
+            return n
+    for c in cols:
+        collapsed = c.replace(" ", "").replace("_", "")
+        if any(n.replace(" ", "").replace("_", "") in collapsed for n in names):
+            return c
+    return None
+
+
+def _to_pct(v: float) -> float:
+    """Normalise a rate to a percent number for the entry table (0.071 -> 7.1; 7.1 -> 7.1)."""
+    return v * 100.0 if abs(v) <= 1.0 else v
+
+
+def parse_bond_csv(text: str) -> tuple[list[dict], str, list[str]]:
+    """Parse a bond-terms CSV into entry-table rows. Returns (rows, mode, warnings).
+
+    Recognised columns (case-insensitive, tolerant of NSE-style headers): a name/ISIN, coupon
+    rate, a maturity in years *or* a maturity date, coupon frequency, a yield *or* price, and a
+    quantity/face value. Rows are shaped for the bond tool's table: coupon and yield as percents,
+    maturity in years, freq in {1,2,4,12}. `mode` is "yield" unless only prices are present.
+    """
+    try:
+        raw = _norm_cols(pd.read_csv(io.StringIO(text)))
+    except Exception as exc:
+        raise DataError(f"Could not read the bond file: {exc}") from exc
+    if raw.empty:
+        raise DataError("The bond file has no rows.")
+    cols = list(raw.columns)
+
+    c_label = _bond_col(cols, "label")
+    c_coupon = _bond_col(cols, "coupon")
+    c_myears = _bond_col(cols, "maturity_years")
+    c_mdate = _bond_col(cols, "maturity_date")
+    c_freq = _bond_col(cols, "freq")
+    c_ytm = _bond_col(cols, "ytm")
+    c_price = _bond_col(cols, "price")
+    c_qty = _bond_col(cols, "quantity")
+
+    if c_coupon is None or (c_myears is None and c_mdate is None):
+        raise DataError("The file needs at least a coupon column and a maturity (years or date) column.")
+    if c_ytm is None and c_price is None:
+        raise DataError("The file needs a yield (YTM) or a price column for each bond.")
+
+    warnings: list[str] = []
+    today = pd.Timestamp.today().normalize()
+    mode = "yield" if c_ytm is not None else "price"
+    rows: list[dict] = []
+    for _, r in raw.iterrows():
+        # maturity in years
+        maturity = None
+        if c_myears is not None:
+            m = _inr_to_number(pd.Series([r[c_myears]])).iloc[0]
+            if pd.notna(m):
+                maturity = float(m)
+        if maturity is None and c_mdate is not None:
+            s = str(r[c_mdate]).strip()
+            d = pd.NaT
+            for fmt in ("%d-%b-%Y", "%Y-%m-%d", "%d-%m-%Y", "%d/%m/%Y", "%d %b %Y"):
+                d = pd.to_datetime(s, format=fmt, errors="coerce")
+                if pd.notna(d):
+                    break
+            if pd.isna(d):
+                d = pd.to_datetime(s, errors="coerce", dayfirst=True)
+            if pd.notna(d):
+                maturity = round(max((d - today).days, 0) / 365.25, 4)
+        if not maturity or maturity <= 0:
+            continue  # skip rows without a usable maturity (headers, matured/blank lines)
+
+        coupon = _inr_to_number(pd.Series([r[c_coupon]])).iloc[0]
+        if pd.isna(coupon):
+            continue
+        row = {"label": str(r[c_label]).strip() if c_label else f"Bond {len(rows) + 1}",
+               "coupon": round(_to_pct(float(coupon)), 4),
+               "maturity": maturity, "freq": 2, "yield": "", "price": "", "quantity": 100}
+        if c_freq is not None:
+            fv = str(r[c_freq]).strip().lower()
+            if fv in _FREQ_WORDS:
+                row["freq"] = _FREQ_WORDS[fv]
+            else:
+                fnum = _inr_to_number(pd.Series([r[c_freq]])).iloc[0]
+                if pd.notna(fnum) and int(fnum) in (1, 2, 4, 12):
+                    row["freq"] = int(fnum)
+        if c_ytm is not None:
+            y = _inr_to_number(pd.Series([r[c_ytm]])).iloc[0]
+            if pd.notna(y):
+                row["yield"] = round(_to_pct(float(y)), 4)
+        if c_price is not None:
+            p = _inr_to_number(pd.Series([r[c_price]])).iloc[0]
+            if pd.notna(p):
+                row["price"] = round(float(p), 4)
+        if c_qty is not None:
+            q = _inr_to_number(pd.Series([r[c_qty]])).iloc[0]
+            if pd.notna(q) and q > 0:
+                row["quantity"] = round(float(q), 4)
+        rows.append(row)
+        if len(rows) >= MAX_BONDS:
+            warnings.append(f"Only the first {MAX_BONDS} bonds were imported.")
+            break
+
+    if not rows:
+        raise DataError("No usable bond rows found (need a coupon, a maturity and a yield or price).")
+    # If we picked yield mode but some rows lack a yield, note it (the user can fill them in).
+    if mode == "yield" and any(rw["yield"] == "" for rw in rows):
+        warnings.append("Some rows had no yield — enter it, or switch to Price.")
+    return rows, mode, warnings
+
+
 def demo_prices(years: int = 5, seed: int = 7) -> pd.DataFrame:
     """Synthetic, clearly-fictional asset prices so the tool works with zero setup."""
     specs = {  # name: (annual drift, annual vol)

@@ -256,6 +256,54 @@ function downloadFile(name, text) {
   URL.revokeObjectURL(url);
 }
 
+// Import bond terms from a CSV (e.g. an NSE debt-segment export the user downloads). The server
+// reshapes it into table rows — pure data-shaping, the user owns the file's rights (same model as
+// the portfolio tool's uploads). No advice, no security picks.
+function readBondFile(file) {
+  if (!file) return;
+  if (file.size > 2_000_000) return showBondError("That file is larger than 2 MB.");
+  const r = new FileReader();
+  r.onload = () => importBondCsv(r.result, file.name);
+  r.readAsText(file);
+}
+
+async function importBondCsv(text, name) {
+  showBondError(null);
+  try {
+    const res = await fetch("/api/bonds/parse", {
+      method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ csv_text: text }),
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(formatError(data.detail));
+    state.bondRows = data.bonds.map((b) => ({ ...b }));
+    state.bondMode = data.mode || "yield";
+    updateBondModeButtons();
+    renderBondTable();
+    $("#bondDropText").innerHTML = `✓ ${esc(name)} — ${data.bonds.length} bond(s) loaded. Click to replace.`;
+    if (data.warnings && data.warnings.length) showBondError(data.warnings.join(" "));
+    runBonds();
+  } catch (e) {
+    showBondError(e.message || "Could not read that bond file.");
+  }
+}
+
+function setupBondUpload() {
+  const drop = $("#bondDrop");
+  if (!drop) return;
+  $("#bondFile").onchange = (e) => readBondFile(e.target.files[0]);
+  drop.ondragover = (e) => { e.preventDefault(); drop.classList.add("over"); };
+  drop.ondragleave = () => drop.classList.remove("over");
+  drop.ondrop = (e) => { e.preventDefault(); drop.classList.remove("over"); readBondFile(e.dataTransfer.files[0]); };
+  $("#bondTemplate").onclick = (e) => {
+    e.preventDefault();
+    downloadFile("bond-template.csv",
+      "name,coupon,maturity_date,freq,ytm,quantity\n" +
+      "GS 7.10 2034,7.10,15-Aug-2034,2,7.25,100\n" +
+      "GS 6.79 2029,6.79,07-Oct-2029,2,6.95,100\n" +
+      "GS 7.30 2053,7.30,19-Jun-2053,2,7.40,50\n");
+  };
+}
+
 function downloadBondsCsv() {
   const d = state.bondData;
   if (!d || !d.portfolio) return;
@@ -291,6 +339,7 @@ function init() {
   $("#bondDownload").onclick = downloadBondsCsv;
   $("#bondShiftMax").onchange = () => { if (state.bondData) runBonds(); };
   $$("[data-bondmode]").forEach((b) => (b.onclick = () => setBondMode(b.dataset.bondmode)));
+  setupBondUpload();
   initGsec();
   runBonds();  // analyze the demo bonds so the page opens with a live example
 }
