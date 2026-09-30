@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>WiseFolio — Fixed income</title>
+  <meta name="description" content="Bond duration, convexity and a hypothetical yield-shift — an educational fixed-income calculator. Not investment advice." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Space+Mono:wght@400;700&display=swap" />
+  <link rel="stylesheet" href="/styles.css?v=0.15.0" />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js" defer></script>
+  <script src="/bonds.js?v=0.1.0" defer></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><rect x="3" y="13" width="4" height="8" rx="1.2" fill="#c3f04b"/><rect x="10" y="8" width="4" height="13" rx="1.2" fill="#c3f04b"/><rect x="17" y="3" width="4" height="18" rx="1.2" fill="#c3f04b"/></svg></span>
+      <a href="/" style="color:inherit;text-decoration:none">WiseFolio</a> <span class="tag">EDU</span>
+    </div>
+    <div class="navwrap">
+      <nav class="seg" aria-label="Pages">
+        <a href="/" class="seg-btn">Home</a>
+        <a href="/results" class="seg-btn">Results Guide</a>
+        <a href="/how" class="seg-btn">How it works</a>
+      </nav>
+      <a class="nav-legal" href="/tool">Portfolio tool</a>
+      <a class="nav-legal" href="/legal">Disclaimer</a>
+    </div>
+  </header>
+
+  <main class="bonds-main">
+    <section class="panel results" aria-label="Fixed income">
+      <div class="results-head">
+        <h2><span class="step">%</span> Fixed income — duration &amp; convexity</h2>
+        <div class="results-actions">
+          <button class="ghost" id="bondDemo">Load demo bonds</button>
+          <button class="ghost" id="bondGsec" hidden>Use G-Sec curve</button>
+          <button class="ghost" id="bondDownload">Download CSV</button>
+        </div>
+      </div>
+      <p class="hint">A standalone bond calculator — separate from the <a href="/tool">portfolio optimizer</a>.
+        Define one or more bonds and it shows each bond's price, <b>Macaulay</b> and <b>modified</b> duration,
+        <b>convexity</b> and DV01, the portfolio totals, and how the portfolio's value would move for a parallel
+        change in yields. Face value is quoted per 100; quantity scales the holding. Nothing is stored.</p>
+
+      <div class="cards">
+        <article class="card wide">
+          <div class="bond-entry-head">
+            <h3>Your bonds</h3>
+            <div class="bond-mode" role="group" aria-label="Enter price by">
+              <span class="hint">Enter by:</span>
+              <button type="button" class="seg-btn active" data-bondmode="yield">Yield (YTM)</button>
+              <button type="button" class="seg-btn" data-bondmode="price">Price</button>
+            </div>
+          </div>
+          <div class="scroll"><table class="table bond-table" id="bondTable"></table></div>
+          <div class="bond-controls">
+            <button type="button" class="ghost" id="bondAdd">+ Add bond</button>
+            <label class="bond-shift">Yield-shift range
+              <select id="bondShiftMax">
+                <option value="100">±100 bp</option>
+                <option value="200" selected>±200 bp</option>
+                <option value="300">±300 bp</option>
+                <option value="500">±500 bp</option>
+              </select>
+            </label>
+            <button type="button" class="primary" id="bondRun">Analyze</button>
+          </div>
+          <p class="error" id="bondError" role="alert" hidden></p>
+        </article>
+      </div>
+
+      <div id="bondOutput" hidden>
+        <div class="kpis" id="bondKpis"></div>
+        <div class="cards">
+          <article class="card wide">
+            <h3>Per-bond analytics</h3>
+            <div class="scroll"><table class="table" id="bondPerTable"></table></div>
+          </article>
+          <article class="card wide">
+            <h3>If yields move — hypothetical parallel shift</h3>
+            <div class="chartbox"><canvas id="bondShiftChart"></canvas></div>
+            <p class="hint">The <b>full reprice</b> line re-prices every bond exactly; <b>duration only</b> is the
+              straight-line (first-order) estimate; <b>duration + convexity</b> adds the second-order curve. The gap
+              between the straight line and the curve is what convexity captures.</p>
+          </article>
+        </div>
+      </div>
+
+      <p class="assumptions">
+        All figures are hypothetical and for education only — not investment, tax or legal advice, nor a
+        recommendation. Duration, convexity and the yield-shift are first/second-order <b>sensitivities</b> that
+        assume a single parallel move in yields; they ignore credit and default risk, liquidity, embedded options
+        (calls/puts), reinvestment and settlement/accrued-interest detail, and they are not a forecast of where
+        rates will go. See the <a href="/legal">full disclaimer</a>.
+      </p>
+    </section>
+  </main>
+
+  <footer class="footer">
+    Educational software. The operator is not a SEBI-registered Investment Adviser or Research Analyst, and is not a
+    registered adviser in any other jurisdiction. Consult a registered professional before investing.
+    <a href="/legal">Full disclaimer &amp; privacy notice</a>
+  </footer>
+
+  <!-- First-visit acknowledgement (shared with the other pages) -->
+  <dialog id="welcome" aria-labelledby="welcomeTitle">
+    <h2 id="welcomeTitle">Before you start</h2>
+    <p>WiseFolio is an <b>educational tool</b>. The fixed-income calculator works on bond terms <b>you</b> enter.</p>
+    <ul>
+      <li>Duration, convexity and the yield-shift are hypothetical <b>sensitivities</b>, not a forecast of rates.</li>
+      <li>Not investment, tax or legal advice, and not a recommendation to buy or sell any security.</li>
+      <li>We don't ask for personal information and don't store anything you enter.</li>
+    </ul>
+    <div class="dialog-actions">
+      <a href="/legal" class="ghost">Read full terms</a>
+      <button class="primary" id="welcomeBtn">I understand — continue</button>
+    </div>
+  </dialog>
+</body>
+</html>

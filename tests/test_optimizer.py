@@ -467,10 +467,12 @@ def test_pages_served():
     assert client.get("/results").status_code == 200  # results guide
     assert client.get("/how").status_code == 200  # how-it-works
     assert client.get("/legal").status_code == 200
+    assert client.get("/bonds").status_code == 200  # fixed-income tool (separate page)
     assert b"WiseFolio" in client.get("/").content
     assert b"Try the demo" in client.get("/").content
     assert b"Results guide" in client.get("/results").content
     assert b"How it works" in client.get("/how").content
+    assert b"convexity" in client.get("/bonds").content
 
 
 # ---- NSE Security-wise archive parsing ----

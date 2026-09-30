@@ -19,6 +19,7 @@ No database, no accounts — every request is computed in memory and thrown away
 | `/how` | **How it works** — a plain-English guide to the idea and how to use it. Start here if the finance terms are new to you. |
 | `/results` | **Results Guide** — a field guide to every result tab and metric the tool produces. |
 | `/tool` | **The optimizer** — pick your data, pick a goal, hit run. |
+| `/bonds` | **Fixed income** — a separate bond calculator: duration, convexity, DV01 and a yield-shift scenario. |
 
 ## Where the price data comes from
 
@@ -37,10 +38,10 @@ You bring the data — the tool never fetches live prices. Four ways to feed it 
 ## What you get back
 
 - **Objectives:** max Sharpe · min volatility · risk parity · equal weight (a simple 1/N baseline to compare against)
-- The tool has three top-level views: **Analysis**, **Rebalance** and **Fixed income**. Rebalance needs your
-  current holdings, so it's its own tab, reachable from the results header — it works from the target the analysis
-  just produced. **Fixed income** is a standalone bond analyzer (duration, convexity, DV01 and a hypothetical
-  yield-shift), independent of the equity data source — see below.
+- The optimizer has two top-level views: **Analysis** and **Rebalance** (rebalance needs your current holdings, so
+  it's its own tab, reachable from the results header — it works from the target the analysis just produced).
+- **Fixed income is a separate tool** at [`/bonds`](app/static/bonds.html) — a standalone bond analyzer (duration,
+  convexity, DV01 and a hypothetical yield-shift), reachable from the header. It doesn't touch the equity engine.
 - **Analysis results are grouped into sub-tabs** so you're not scrolling forever:
   - **Primary analysis** — optimised weights & each asset's risk contribution, expected return / volatility /
     Sharpe, historical CAGR, max drawdown, VaR/CVaR, the efficient frontier, and a growth chart vs equal weight.
@@ -54,7 +55,7 @@ You bring the data — the tool never fetches live prices. Four ways to feed it 
   target, comparing the *fewest-trades* path (a no-trade band), the *least-realised-gain* path (when you add cost
   basis), and an *add-cash-only* path (no selling). It's arithmetic toward the target you chose — not a recommendation,
   and any realised-gain figure is an illustrative average-cost estimate, **not tax advice**.
-- **Fixed income** (its own view) — a standalone bond calculator. Enter bonds (coupon, maturity, frequency, and a
+- **Fixed income** (its own tool at `/bonds`) — a standalone bond calculator. Enter bonds (coupon, maturity, frequency, and a
   yield or price) and it computes each bond's price, **Macaulay/modified duration**, **convexity** and **DV01**,
   the market-value-weighted portfolio aggregates, and a hypothetical **parallel yield-shift** scenario drawn three
   ways (duration-only, duration + convexity, and a full reprice). These are descriptive interest-rate
@@ -158,7 +159,8 @@ app/optimizer.py   pure maths — estimation, the optimisers, frontier, risk sta
 app/bonds.py       pure fixed-income maths — bond pricing, Macaulay/modified duration, convexity, DV01, yield-shift
 app/data.py        loads/validates data: demo, CSV, NSE parsers, optional yfinance, gated G-Sec yield feed
 app/main.py        FastAPI routes; also serves the static frontend in app/static
-app/static/        landing.html (/), how.html (/how), results.html (/results), index.html (/tool), app.js, styles.css, legal.html
+app/static/        landing.html (/), how.html (/how), results.html (/results), index.html (/tool) + app.js,
+                   bonds.html (/bonds) + bonds.js, styles.css, legal.html
 docs/              PLAN.md (roadmap), COMPLIANCE.md (legal design)
 tests/             pytest suite
 ```
@@ -172,7 +174,8 @@ Everything below stays on the "educational calculator" side of the line — no s
 buy/sell/hold, no return promises (see [docs/COMPLIANCE.md](docs/COMPLIANCE.md)).
 
 ### v3.2 — fixed-income analytics (duration & convexity)
-- **New *Fixed income* view** — a standalone bond analyzer (`app/bonds.py`, pure; `POST /api/bonds`). Define bonds
+- **New *Fixed income* tool** — a **separate** page at `/bonds` (its own `bonds.html` / `bonds.js`), backed by a
+  pure module (`app/bonds.py`; `POST /api/bonds`) — kept apart from the equity optimizer. Define bonds
   (coupon, maturity, frequency, and a yield *or* price) and get each one's price, **Macaulay** and **modified
   duration**, **convexity** and **DV01**, market-value-weighted portfolio aggregates, and a hypothetical
   **parallel yield-shift** chart (duration-only vs duration + convexity vs a full reprice). Descriptive rate

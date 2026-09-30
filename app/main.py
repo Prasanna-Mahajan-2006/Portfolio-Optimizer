@@ -351,6 +351,12 @@ def tool():
     return FileResponse(STATIC / "index.html")
 
 
+@app.get("/bonds")
+def bonds_tool():
+    """The fixed-income calculator — a separate tool from the equity optimizer."""
+    return FileResponse(STATIC / "bonds.html")
+
+
 @app.get("/results")
 def results_guide():
     return FileResponse(STATIC / "results.html")

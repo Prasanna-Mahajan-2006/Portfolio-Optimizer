@@ -96,8 +96,9 @@ Browser (static HTML/JS + Chart.js)  ──JSON──►  FastAPI  ──►  da
   (`optimizer.rebalance_plan` → `POST /api/rebalance`). Pure arithmetic toward a user-chosen target; no advice,
   realized gains shown as an illustrative average-cost figure only. (Still user-driven; supersedes the earlier
   "drift vs. model weights" idea.)
-- **Fixed-income duration & convexity (standalone bond analyzer).** ✅ *Built.* A separate **Fixed income**
-  top-level view (`app/bonds.py`, pure; `POST /api/bonds`) where the user defines bonds (coupon, maturity,
+- **Fixed-income duration & convexity (standalone bond analyzer).** ✅ *Built.* A **separate tool** on its own
+  page (`/bonds` → `bonds.html` / `bonds.js`; pure `app/bonds.py`; `POST /api/bonds`), kept apart from the equity
+  optimizer, where the user defines bonds (coupon, maturity,
   frequency, and a yield or price) and gets each bond's price, **Macaulay/modified duration**, **convexity** and
   **DV01**, market-value-weighted portfolio aggregates, and a hypothetical **parallel yield-shift** scenario
   (duration-only vs duration+convexity vs full reprice). Descriptive rate *sensitivities* on user-defined

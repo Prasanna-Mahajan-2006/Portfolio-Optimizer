@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Space+Mono:wght@400;700&display=swap" />
-  <link rel="stylesheet" href="/styles.css?v=0.14.0" />
+  <link rel="stylesheet" href="/styles.css?v=0.15.0" />
 </head>
 <body class="landing">
   <header class="topbar">
@@ -22,6 +22,7 @@
         <a href="/results" class="seg-btn">Results Guide</a>
         <a href="/how" class="seg-btn active" aria-current="page">How it works</a>
       </nav>
+      <a class="nav-legal" href="/bonds">Fixed income</a>
       <a class="nav-legal" href="/legal">Disclaimer</a>
     </div>
   </header>
@@ -177,10 +178,11 @@
   <!-- FEATURE: fixed income (duration & convexity) -->
   <section class="section">
     <h2 class="section-title">Bonds: how far do prices move when rates change?</h2>
-    <p class="how-lead">The <b>Fixed income</b> tool is a separate calculator for bonds. Enter a few bonds — coupon,
-      maturity, frequency and a yield (or a price) — and it works out each bond's <b>duration</b> and
-      <b>convexity</b>, then shows, as a hypothetical picture, how the whole set's value would move if yields rose
-      or fell. It never suggests a bond or calls where rates are heading; it just does the arithmetic.</p>
+    <p class="how-lead">The <a href="/bonds"><b>Fixed income</b></a> tool is a separate calculator for bonds, on its
+      own page. Enter a few bonds — coupon, maturity, frequency and a yield (or a price) — and it works out each
+      bond's <b>duration</b> and <b>convexity</b>, then shows, as a hypothetical picture, how the whole set's value
+      would move if yields rose or fell. It never suggests a bond or calls where rates are heading; it just does the
+      arithmetic.</p>
     <div class="how-grid">
       <div class="how-card"><b>Duration = the straight line</b>
         <p>Modified duration is the first-order estimate: how much prices drop for a one-point rise in yield.

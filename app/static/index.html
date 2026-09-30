@@ -8,10 +8,10 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Space+Mono:wght@400;700&display=swap" />
-  <link rel="stylesheet" href="/styles.css?v=0.14.0" />
+  <link rel="stylesheet" href="/styles.css?v=0.15.0" />
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js" defer></script>
   <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.2/dist/jspdf.umd.min.js" defer></script>
-  <script src="/app.js?v=0.11.0" defer></script>
+  <script src="/app.js?v=0.12.0" defer></script>
 </head>
 <body>
   <header class="topbar">
@@ -25,6 +25,7 @@
         <a href="/results" class="seg-btn">Results Guide</a>
         <a href="/how" class="seg-btn">How it works</a>
       </nav>
+      <a class="nav-legal" href="/bonds">Fixed income</a>
       <a class="nav-legal" href="/legal">Disclaimer</a>
     </div>
   </header>
@@ -114,7 +115,6 @@
       <div class="view-tabs" role="tablist" aria-label="Tool view">
         <button role="tab" data-view="analysis" aria-selected="true">Analysis</button>
         <button role="tab" data-view="rebalance" aria-selected="false">Rebalance</button>
-        <button role="tab" data-view="bonds" aria-selected="false">Fixed income</button>
       </div>
 
       <div class="tool-view" data-view="analysis">
@@ -296,74 +296,6 @@
             </article>
           </div>
         </div>
-      </div>
-
-      <!-- ===== FIXED INCOME VIEW — a standalone bond analyzer (its own inputs, independent of the
-           equity data source). Descriptive interest-rate sensitivities on bonds the user defines. ===== -->
-      <div class="tool-view" data-view="bonds" hidden>
-        <div class="results-head">
-          <h2><span class="step">%</span> Fixed-income duration &amp; convexity</h2>
-          <div class="results-actions">
-            <button class="ghost" id="bondDemo">Load demo bonds</button>
-            <button class="ghost" id="bondGsec" hidden>Use G-Sec curve</button>
-          </div>
-        </div>
-        <p class="hint">Define one or more bonds — the tool shows each bond's price, <b>Macaulay</b> and
-          <b>modified</b> duration, <b>convexity</b> and DV01, the portfolio totals, and how the portfolio's value
-          would move for a parallel change in yields. Face value is quoted per 100; quantity scales the holding.
-          Nothing is stored.</p>
-
-        <div class="cards">
-          <article class="card wide">
-            <div class="bond-entry-head">
-              <h3>Your bonds</h3>
-              <div class="bond-mode" role="group" aria-label="Enter price by">
-                <span class="hint">Enter by:</span>
-                <button type="button" class="seg-btn active" data-bondmode="yield">Yield (YTM)</button>
-                <button type="button" class="seg-btn" data-bondmode="price">Price</button>
-              </div>
-            </div>
-            <div class="scroll"><table class="table bond-table" id="bondTable"></table></div>
-            <div class="bond-controls">
-              <button type="button" class="ghost" id="bondAdd">+ Add bond</button>
-              <label class="bond-shift">Yield-shift range
-                <select id="bondShiftMax">
-                  <option value="100">±100 bp</option>
-                  <option value="200" selected>±200 bp</option>
-                  <option value="300">±300 bp</option>
-                  <option value="500">±500 bp</option>
-                </select>
-              </label>
-              <button type="button" class="primary" id="bondRun">Analyze</button>
-            </div>
-            <p class="error" id="bondError" role="alert" hidden></p>
-          </article>
-        </div>
-
-        <div id="bondOutput" hidden>
-          <div class="kpis" id="bondKpis"></div>
-          <div class="cards">
-            <article class="card wide">
-              <h3>Per-bond analytics</h3>
-              <div class="scroll"><table class="table" id="bondPerTable"></table></div>
-            </article>
-            <article class="card wide">
-              <h3>If yields move — hypothetical parallel shift</h3>
-              <div class="chartbox"><canvas id="bondShiftChart"></canvas></div>
-              <p class="hint">The <b>full reprice</b> line re-prices every bond exactly; <b>duration only</b> is the
-                straight-line (first-order) estimate; <b>duration + convexity</b> adds the second-order curve. The gap
-                between the straight line and the curve is what convexity captures.</p>
-            </article>
-          </div>
-        </div>
-
-        <p class="assumptions">
-          All figures are hypothetical and for education only — not investment, tax or legal advice, nor a
-          recommendation. Duration, convexity and the yield-shift are first/second-order <b>sensitivities</b> that
-          assume a single parallel move in yields; they ignore credit and default risk, liquidity, embedded options
-          (calls/puts), reinvestment and settlement/accrued-interest detail, and they are not a forecast of where
-          rates will go. See the <a href="/legal">full disclaimer</a>.
-        </p>
       </div>
     </section>
   </main>
