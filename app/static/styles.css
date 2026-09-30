@@ -676,26 +676,8 @@ dialog ul { padding-left: 18px; }
   html { scroll-behavior: smooth; }
 }
 
-/* floating hero decorations — fill the empty space around the centered guide-page heroes */
-.hero-deco { position: absolute; inset: 0; z-index: 1; pointer-events: none; }
-.deco { position: absolute; display: none; }
-.deco-chip { display: inline-flex; flex-direction: column; gap: 7px; padding: 12px 13px; border-radius: 13px;
-  background: color-mix(in srgb, var(--surface) 80%, transparent);
-  -webkit-backdrop-filter: blur(11px); backdrop-filter: blur(11px);
-  border: 1px solid color-mix(in srgb, #fff 42%, var(--border)); box-shadow: 0 20px 44px rgb(20 24 15 / 0.13);
-  transform: rotate(var(--rot, 0deg)); }
-.deco-pill { display: inline-flex; align-items: center; gap: 7px; font-family: var(--font-mono); font-weight: 700;
-  font-size: 13px; color: var(--accent); background: color-mix(in srgb, var(--surface) 82%, transparent);
-  border: 1px solid color-mix(in srgb, var(--accent) 30%, transparent); padding: 8px 13px; border-radius: 99px;
-  -webkit-backdrop-filter: blur(11px); backdrop-filter: blur(11px); box-shadow: 0 14px 30px rgb(20 24 15 / 0.12);
-  transform: rotate(var(--rot, 0deg)); }
-.deco-pill .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--lime-deep); }
-.deco .dh { font-family: var(--font-mono); text-transform: uppercase; letter-spacing: 0.1em; font-size: 9.5px; color: var(--muted); }
-.deco .dv { font-family: var(--font-display); font-weight: 700; font-size: 16px; letter-spacing: -0.01em; }
-.deco .dv .up { color: var(--good); font-size: 12px; }
-.deco svg { display: block; }
-.deco-anim { animation: heroFloat var(--dur, 8s) ease-in-out infinite; }
-@keyframes heroFloat { 0%, 100% { transform: translateY(0) rotate(var(--rot, 0deg)); }
-  50% { transform: translateY(-14px) rotate(var(--rot, 0deg)); } }
-@media (min-width: 1080px) { .deco { display: block; } }
-@media (prefers-reduced-motion: reduce) { .deco-anim { animation: none; } }
+/* The guide-page heroes reuse the home page's floating preview cards (.hero-cards / .float-card),
+   which already lift off and hover around the hero from ~900px — see the landing styles above.
+   Below ~1080px we hide them (rather than stacking them like the landing does) so the guide content
+   leads and the cards never crowd the narrower hero text. */
+@media (max-width: 1079.98px) { .fx-page .hero-cards { display: none; } }

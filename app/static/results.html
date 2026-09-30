@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Space+Mono:wght@400;700&display=swap" />
-  <link rel="stylesheet" href="/styles.css?v=0.18.0" />
+  <link rel="stylesheet" href="/styles.css?v=0.20.0" />
 </head>
 <body class="landing fx-page">
   <header class="topbar">
@@ -35,33 +35,65 @@
         the five result tabs, and each number, chart and colour, grouped by topic with its mathematical notation.</p>
     </div>
 
-    <!-- Floating metric graphics to fill the hero (illustrative examples, no real figures). -->
-    <div class="hero-deco" aria-hidden="true">
-      <div class="deco deco-anim" style="top:16%;left:4%;--rot:-4deg;--dur:7.5s">
-        <div class="deco-chip"><span class="dh">Sharpe ratio</span><span class="dv">1.24<span class="up"> ▲</span></span></div>
-      </div>
-      <div class="deco deco-anim" style="top:13%;right:4%;--rot:4deg;--dur:9s">
-        <div class="deco-chip"><span class="dh">Efficient frontier</span>
-          <svg width="120" height="46" viewBox="0 0 120 46" fill="none">
-            <line x1="6" y1="42" x2="116" y2="42" stroke="var(--border)"/>
-            <line x1="6" y1="6" x2="6" y2="42" stroke="var(--border)"/>
-            <path d="M10 40 C 40 34 52 16 78 12 C 96 9 108 7 116 5" stroke="var(--accent)" stroke-width="2.5" fill="none" stroke-linecap="round"/>
-            <circle cx="82" cy="11" r="3.4" fill="var(--ink)"/>
-            <circle cx="46" cy="27" r="2.6" fill="var(--muted)"/><circle cx="66" cy="21" r="2.6" fill="var(--muted)"/></svg></div>
-      </div>
-      <div class="deco deco-anim" style="top:53%;right:7%;--rot:3deg;--dur:8s">
-        <div class="deco-pill"><span class="dot" style="background:var(--bad)"></span>VaR₉₅</div>
-      </div>
-      <div class="deco deco-anim" style="bottom:14%;left:5%;--rot:3deg;--dur:7s">
-        <div class="deco-chip"><span class="dh">Allocation</span>
-          <svg width="44" height="44" viewBox="0 0 42 42">
-            <circle cx="21" cy="21" r="15.9" fill="none" stroke="var(--border)" stroke-width="6"/>
-            <circle cx="21" cy="21" r="15.9" fill="none" stroke="var(--accent)" stroke-width="6" stroke-dasharray="40 60" stroke-dashoffset="25"/>
-            <circle cx="21" cy="21" r="15.9" fill="none" stroke="var(--lime-deep)" stroke-width="6" stroke-dasharray="30 70" stroke-dashoffset="-15"/></svg></div>
-      </div>
-      <div class="deco deco-anim" style="bottom:19%;left:34%;--rot:-3deg;--dur:9.5s">
-        <div class="deco-pill">ρ · correlation</div>
-      </div>
+    <!-- Floating preview cards hovering around the hero (Figma style). Illustrative EXAMPLES —
+         no real figures, no return claims, no securities. -->
+    <div class="hero-cards" aria-hidden="true">
+      <article class="float-card fc-frontier">
+        <div class="bento-head"><span>Key metrics</span><span class="bento-tag">example</span></div>
+        <h3>vs equal weight</h3>
+        <ul class="alloc-legend" style="gap:9px">
+          <li><span class="dot" style="background:var(--accent)"></span>Sharpe <b>1.24 ▲</b></li>
+          <li><span class="dot" style="background:var(--lime-deep)"></span>Volatility <b>11.8%</b></li>
+          <li><span class="dot" style="background:var(--ink)"></span>Max drawdown <b>−18%</b></li>
+          <li><span class="dot" style="background:var(--border)"></span>VaR₉₅ <b>1.9%</b></li>
+        </ul>
+      </article>
+
+      <article class="float-card fc-alloc">
+        <div class="bento-head"><span>Allocation</span><span class="bento-tag">example</span></div>
+        <h3>Optimised weights</h3>
+        <div class="alloc-row">
+          <svg class="bento-donut" viewBox="0 0 42 42">
+            <circle cx="21" cy="21" r="15.9" fill="none" stroke="var(--border)" stroke-width="7"/>
+            <circle cx="21" cy="21" r="15.9" fill="none" stroke="var(--accent)" stroke-width="7" stroke-dasharray="40 60" stroke-dashoffset="25"/>
+            <circle cx="21" cy="21" r="15.9" fill="none" stroke="var(--lime-deep)" stroke-width="7" stroke-dasharray="30 70" stroke-dashoffset="-15"/>
+            <circle cx="21" cy="21" r="15.9" fill="none" stroke="var(--ink)" stroke-width="7" stroke-dasharray="18 82" stroke-dashoffset="-45"/>
+          </svg>
+          <ul class="alloc-legend">
+            <li><span class="dot" style="background:var(--accent)"></span>Equity <b>40%</b></li>
+            <li><span class="dot" style="background:var(--lime-deep)"></span>Bonds <b>30%</b></li>
+            <li><span class="dot" style="background:var(--ink)"></span>Gold <b>18%</b></li>
+            <li><span class="dot" style="background:var(--border)"></span>Other <b>12%</b></li>
+          </ul>
+        </div>
+      </article>
+
+      <article class="float-card fc-growth">
+        <div class="bento-head"><span>Projection</span><span class="bento-tag">hypothetical</span></div>
+        <h3>Range of outcomes</h3>
+        <svg class="bento-chart tall" viewBox="0 0 300 110" preserveAspectRatio="none" fill="none">
+          <defs><linearGradient id="rg-band" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stop-color="var(--accent)" stop-opacity="0.24"/><stop offset="1" stop-color="var(--accent)" stop-opacity="0.05"/>
+          </linearGradient></defs>
+          <path d="M4 66 L 100 52 L 200 40 L 296 26 L 296 84 L 200 74 L 100 78 L 4 82 Z" fill="url(#rg-band)"/>
+          <polyline points="4,74 100,66 200,58 296,50" stroke="var(--accent)" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+          <polyline points="4,66 100,52 200,40 296,26" stroke="var(--muted)" stroke-width="1.5" stroke-dasharray="4 4" fill="none"/>
+          <polyline points="4,82 100,78 200,74 296,68" stroke="var(--muted)" stroke-width="1.5" stroke-dasharray="4 4" fill="none"/>
+        </svg>
+        <div class="bento-foot"><span class="dot" style="background:var(--accent)"></span>Median &nbsp;·&nbsp; 5–95% band</div>
+      </article>
+
+      <article class="float-card fc-heat">
+        <div class="bento-head"><span>Diversification</span></div>
+        <h3>Correlation</h3>
+        <div class="heat-mini">
+          <span style="background:color-mix(in srgb, var(--bad) 85%, transparent)"></span><span style="background:color-mix(in srgb, var(--bad) 30%, transparent)"></span><span style="background:color-mix(in srgb, var(--accent) 25%, transparent)"></span><span style="background:color-mix(in srgb, var(--accent) 55%, transparent)"></span>
+          <span style="background:color-mix(in srgb, var(--bad) 30%, transparent)"></span><span style="background:color-mix(in srgb, var(--bad) 85%, transparent)"></span><span style="background:color-mix(in srgb, var(--accent) 45%, transparent)"></span><span style="background:color-mix(in srgb, var(--accent) 20%, transparent)"></span>
+          <span style="background:color-mix(in srgb, var(--accent) 25%, transparent)"></span><span style="background:color-mix(in srgb, var(--accent) 45%, transparent)"></span><span style="background:color-mix(in srgb, var(--bad) 85%, transparent)"></span><span style="background:color-mix(in srgb, var(--bad) 35%, transparent)"></span>
+          <span style="background:color-mix(in srgb, var(--accent) 55%, transparent)"></span><span style="background:color-mix(in srgb, var(--accent) 20%, transparent)"></span><span style="background:color-mix(in srgb, var(--bad) 35%, transparent)"></span><span style="background:color-mix(in srgb, var(--bad) 85%, transparent)"></span>
+        </div>
+        <div class="bento-foot">Red = move together · pale = independent</div>
+      </article>
     </div>
   </section>
 
