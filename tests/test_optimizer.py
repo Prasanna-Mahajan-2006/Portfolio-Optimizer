@@ -476,6 +476,18 @@ def test_pages_served():
     assert b"convexity" in client.get("/bonds").content
 
 
+def test_share_link_wiring():
+    # Share links live entirely in the URL fragment (client-side). This guards the wiring: the
+    # button and both notes exist on /tool, and the served script encodes/decodes the fragment.
+    page = client.get("/tool").content
+    for el in (b'id="shareLink"', b'id="shareNote"', b'id="linkNote"'):
+        assert el in page
+    js = client.get("/app.js").text
+    for fn in ("function encodeShareLink", "function decodeShareLink", "function openSharedLink",
+               '"hashchange"'):
+        assert fn in js
+
+
 # ---- NSE Security-wise archive parsing ----
 
 def test_inr_number_parsing():

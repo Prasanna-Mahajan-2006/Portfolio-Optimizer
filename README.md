@@ -64,6 +64,9 @@ You bring the data — the tool never fetches live prices. Four ways to feed it 
   Enter bonds by hand or **import a bond-terms CSV** (e.g. an NSE debt-segment export). Yields are **user-entered**
   by default; an India G-Sec feed exists but is gated off (see Deploy).
 - One-click export to **CSV or PDF**, with the disclaimer attached.
+- **Share link** — copies a link that re-opens the same analysis settings. The settings live in the URL fragment
+  (after `#`), which never reaches the server. A Demo link re-runs the same analysis; a link made from your own data
+  carries the settings and asset names only, never the prices or holdings.
 
 New to any of these terms? The [`/how`](app/static/how.html) page explains each one in plain language.
 
@@ -174,6 +177,17 @@ tests/             pytest suite
 
 Everything below stays on the "educational calculator" side of the line — no security suggestions, no
 buy/sell/hold, no return promises (see [docs/COMPLIANCE.md](docs/COMPLIANCE.md)).
+
+### v3.5 — shareable result links
+- **Share link** button on the optimizer's results header. It encodes the last run's inputs (data source,
+  objective, lookback, risk-free rate, weight limits, shrinkage, open result tab, projection horizon) in the URL
+  fragment, so **nothing is stored server-side** and the fragment is never sent in a request.
+- Opening a **Demo** link re-runs the same analysis (after the disclaimer is acknowledged) and opens the shared tab.
+  A link made from **uploaded data** restores the settings and lists the assets used (prefilling the Bhavcopy
+  symbols); the recipient loads their own copy of the prices. Price data and rebalancing holdings are never put in
+  a link.
+- Links are validated on open: unknown or out-of-range values fall back to the form's value. Links pasted into an
+  already-open `/tool` tab work too.
 
 ### v3.4 — Figma-styled guide pages
 - **How it works & Results Guide restyled** to the Finance-Portfolio Figma design: a shared aurora/grid backdrop,

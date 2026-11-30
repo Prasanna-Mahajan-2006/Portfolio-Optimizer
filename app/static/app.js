@@ -54,7 +54,8 @@ async function init() {
   setupNseTab("bhavcopy");
   restoreSettings();
   $("#templateLink").onclick = (e) => { e.preventDefault(); downloadTemplate(); };
-  $("#run").onclick = run;
+  $("#run").onclick = () => run();
+  $("#shareLink").onclick = copyShareLink;
   $("#download").onclick = downloadResults;
   $("#downloadPdf").onclick = downloadPdf;
   $("#rebalForm").onsubmit = (e) => { e.preventDefault(); computeRebalance(); };
@@ -68,6 +69,9 @@ async function init() {
   document.addEventListener("keydown", (e) => {
     if ((e.ctrlKey || e.metaKey) && e.key === "Enter" && !$("#consent").open) run();
   });
+  openSharedLink();  // after restoreSettings, so a link's settings win over remembered ones
+  // A link pasted into a tab already on /tool only changes the fragment (no reload).
+  window.addEventListener("hashchange", openSharedLink);
 }
 
 function selectSource(src) {
@@ -207,6 +211,120 @@ function saveSettings() {
   store.set("settings", s);
 }
 
+// ------------------------------------------------------------------ share links
+// A share link carries the *inputs* of an analysis in the URL fragment (#...). Browsers never
+// send the fragment to the server, so nothing is stored or logged on our side. Price data and
+// holdings are never put in a link: a Demo link re-runs the same analysis, and a link made from
+// uploaded data restores the settings and names the assets, so the recipient loads their own copy.
+const SHARE_VERSION = "1";
+const SHARE_SOURCES = ["demo", "archive", "bhavcopy", "csv"];
+const RESULT_TABS = ["primary", "diversification", "stress", "projection"];
+const SHARE_OBJECTIVES = ["max_sharpe", "min_volatility", "risk_parity", "equal_weight"];
+const SOURCE_LABEL = { demo: "Demo", archive: "Security-wise", bhavcopy: "Bhavcopy", csv: "CSV" };
+
+// Build a share URL from the request that was actually run (not the form, which may have changed since).
+function encodeShareLink({ source, request, assets, tab, horizon }) {
+  const p = new URLSearchParams({
+    v: SHARE_VERSION,
+    src: source,
+    obj: request.objective,
+    yrs: String(request.years),
+    rf: String(+(request.risk_free * 100).toFixed(4)),
+    min: String(+(request.min_weight * 100).toFixed(4)),
+    max: String(+(request.max_weight * 100).toFixed(4)),
+    shr: request.shrinkage ? "1" : "0",
+    tab: RESULT_TABS.includes(tab) ? tab : "primary",
+    h: String(horizon || "1"),
+  });
+  if (source !== "demo" && assets && assets.length) p.set("assets", assets.join(","));
+  return `${location.origin}${location.pathname}#${p}`;
+}
+
+// Parse and validate a fragment. Anything unknown or out of range is dropped (falls back to the
+// form's current value), so a hand-edited link can never push an invalid request to the API.
+function decodeShareLink(hash) {
+  const p = new URLSearchParams(String(hash || "").replace(/^#/, ""));
+  if (p.get("v") !== SHARE_VERSION) return null;
+  const num = (k, lo, hi, int = false) => {
+    const raw = p.get(k);
+    if (raw === null || raw.trim() === "") return null;
+    const x = Number(raw);
+    if (!Number.isFinite(x) || x < lo || x > hi) return null;
+    return int ? Math.round(x) : x;
+  };
+  const pick = (k, list) => (list.includes(p.get(k)) ? p.get(k) : null);
+  return {
+    source: pick("src", SHARE_SOURCES) || "demo",
+    objective: pick("obj", SHARE_OBJECTIVES),
+    years: num("yrs", 1, 20, true),
+    riskFree: num("rf", -5, 50),
+    minW: num("min", 0, 100),
+    maxW: num("max", 1, 100),
+    shrinkage: p.has("shr") ? p.get("shr") === "1" : null,
+    tab: pick("tab", RESULT_TABS) || "primary",
+    horizon: pick("h", ["1", "2", "3"]),
+    assets: (p.get("assets") || "").split(",").map((s) => s.trim().slice(0, 40)).filter(Boolean).slice(0, 30),
+  };
+}
+
+function applySharedSettings(s) {
+  if (s.objective) $(`input[name=objective][value=${s.objective}]`).checked = true;
+  const put = (id, v) => { if (v != null) $("#" + id).value = v; };
+  put("years", s.years); put("riskFree", s.riskFree); put("minW", s.minW); put("maxW", s.maxW);
+  if (s.shrinkage != null) $("#shrinkage").checked = s.shrinkage;
+  if (s.horizon) $("#projHorizon").value = s.horizon;
+  $(".advanced").open = true;  // show the recipient which settings came with the link
+  selectSource(s.source);
+  if (s.source === "bhavcopy" && s.assets.length) $("#bhavSymbols").value = s.assets.join(", ");
+
+  const note = $("#linkNote");
+  if (s.source === "demo") {
+    note.innerHTML = "Opened from a shared link. Re-running the same <b>Demo</b> analysis with its settings.";
+  } else {
+    const used = s.assets.length ? ` The original analysis used: <b>${s.assets.map(esc).join(", ")}</b>.` : "";
+    note.innerHTML = `Opened from a shared link. Its settings are loaded, but links never carry price data.${used}
+      Load that price history in the <b>${SOURCE_LABEL[s.source]}</b> tab, then run.`;
+  }
+  note.hidden = false;
+}
+
+// Called once on page load. Reads a share link (if any), then clears the fragment so a later
+// reload falls back to the user's own remembered settings.
+function openSharedLink() {
+  const link = decodeShareLink(location.hash);
+  if (!link) return;
+  applySharedSettings(link);
+  history.replaceState(null, "", location.pathname + location.search);
+  if (link.source !== "demo") return;  // uploaded data can't travel in a link; wait for the user
+  const go = async () => { await run({ fromLink: true }); if (state.last) selectResultTab(link.tab); };
+  const dlg = $("#consent");
+  if (dlg.open) dlg.addEventListener("close", go, { once: true }); else go();
+}
+
+async function copyShareLink() {
+  if (!state.last) return;
+  const tab = $(".rtabs button[aria-selected=true]")?.dataset.rtab || "primary";
+  const url = encodeShareLink({
+    source: state.last.source, request: state.last.request,
+    assets: state.last.data.allocation.map((a) => a.asset), tab, horizon: $("#projHorizon").value,
+  });
+  let copied = false;
+  try { await navigator.clipboard.writeText(url); copied = true; } catch { /* clipboard blocked */ }
+
+  const scope = state.last.source === "demo"
+    ? "Opening it re-runs this Demo analysis with the same settings."
+    : "It carries your settings and asset names only, not your price data. Whoever opens it needs to load the same data to see the same result.";
+  const note = $("#shareNote");
+  note.innerHTML = `<b>${copied ? "Link copied." : "Copy this link:"}</b> ${scope}
+    Nothing is stored on our server; the settings live in the link itself.
+    <input type="text" readonly aria-label="Share link" />`;
+  const input = note.querySelector("input");
+  input.value = url;
+  input.onfocus = () => input.select();
+  note.hidden = false;
+  if (!copied) input.focus();
+}
+
 // ------------------------------------------------------------------ run
 
 function buildRequest() {
@@ -232,12 +350,14 @@ function buildRequest() {
   return body;
 }
 
-async function run() {
+async function run({ fromLink = false } = {}) {
   const btn = $("#run");
   if (btn.disabled) return;
+  const source = state.source;
   let body;
   try { body = buildRequest(); } catch (e) { return showError(e.message); }
 
+  if (!fromLink) $("#linkNote").hidden = true;
   saveSettings();
   showError(null);
   btn.disabled = true;
@@ -250,7 +370,7 @@ async function run() {
     });
     const data = await res.json();
     if (!res.ok) throw new Error(formatError(data.detail));
-    state.last = { request: body, data };
+    state.last = { request: body, data, source };
     render(data, body);
   } catch (e) {
     showError(e.message || "Something went wrong.");
@@ -284,6 +404,7 @@ function render(d, req) {
   $("#period").textContent =
     `${OBJ_LABEL[req.objective]} · ${d.period.start} → ${d.period.end} · ${d.period.observations} return observations`;
   $("#warnings").innerHTML = d.warnings.map((w) => `<li>${esc(w)}</li>`).join("");
+  $("#shareNote").hidden = true;  // a share link always describes the latest run
 
   renderKpis(d.metrics, d.baseline_metrics, req.objective === "equal_weight");
   renderAllocation(d.allocation);

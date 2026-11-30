@@ -51,6 +51,9 @@ securities**, not generic calculators. The tool stays on the "calculator" side b
 
 Implementation: API is stateless; uploads are parsed in memory and discarded; `--no-access-log` in the Docker
 command; `localStorage` holds only settings and the acknowledgement flag, on the user's own device.
+**Share links** put the run's settings (and, for uploaded data, asset names) in the URL fragment only, which browsers
+do not send to the server, so they add no server-side storage or logging; they never carry price data or rebalancing
+holdings, and `/legal` §5 tells users that whoever receives a link can read those settings.
 If accounts are added later: explicit consent, purpose limitation, retention policy, deletion endpoint, breach
 procedure, and a grievance officer contact (DPDP).
 

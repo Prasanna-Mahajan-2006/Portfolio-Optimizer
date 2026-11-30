@@ -127,6 +127,13 @@ button.primary kbd { margin-left: 6px; }
   border-radius: 8px; font: inherit; cursor: pointer; text-decoration: none; }
 .error { color: var(--error); font-size: 13px; }
 
+/* Share links: the "opened from a link" note (inputs) and the "copy this link" note (results). */
+.link-note { background: var(--accent-soft); border: 1px solid var(--border); border-left: 3px solid var(--accent);
+  border-radius: 8px; padding: 8px 10px; font-size: 13px; margin: 0 0 12px; color: var(--text); }
+.share-note input { display: block; width: 100%; box-sizing: border-box; margin-top: 6px; padding: 6px 8px;
+  border: 1px solid var(--border); border-radius: 6px; background: var(--surface); color: var(--text);
+  font: 12px var(--font-mono); }
+
 .empty { color: var(--muted); }
 .results-head { display: flex; justify-content: space-between; align-items: center; }
 .results-head h2 { margin: 0; }

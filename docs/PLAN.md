@@ -115,8 +115,15 @@ Browser (static HTML/JS + Chart.js)  ──JSON──►  FastAPI  ──►  da
 - INR/USD currency conversion for mixed-market portfolios
 
 **Phase 3 — Product**
-- Shareable result links (encode inputs in URL fragment, not server storage)
-- PDF report export
+- **Shareable result links.** ✅ *Built.* A **Share link** button on the results header encodes the inputs of the
+  last run (source, objective, lookback, risk-free rate, weight limits, shrinkage, open result tab, projection
+  horizon) in the **URL fragment** (`#v=1&src=…&obj=…`), which browsers never send to the server, so nothing is
+  stored or logged. A **Demo** link re-runs the same analysis on open (after the disclaimer is acknowledged); a link
+  made from uploaded data restores the settings and names the assets (prefilling the Bhavcopy symbol list), because
+  **price data and holdings never go in a link**. Every value is validated on decode; anything unknown or out of
+  range falls back to the form's value. *Possible extension:* carry a small uploaded CSV in the fragment
+  (compressed) so non-demo links reproduce fully.
+- PDF report export. ✅ *Built* (v3.1).
 - Optional accounts to save portfolios (triggers DPDP/GDPR obligations — consent, retention, deletion)
 - Scenario / stress tests (2008, 2020 COVID crash, rate shocks). *Started:* **named historical stress tests**
   replay three real crashes (2008 GFC, March 2020, 2022) from a **local reference library** (gitignored

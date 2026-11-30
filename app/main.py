@@ -18,7 +18,7 @@ from pydantic import BaseModel, Field, model_validator
 from . import bonds, data, optimizer
 
 STATIC = Path(__file__).parent / "static"
-DISCLAIMER_VERSION = "2026-09-30.1"
+DISCLAIMER_VERSION = "2026-11-30.1"
 MAX_CSV_CHARS = 2_000_000
 MAX_UPLOAD_B64 = 20_000_000  # ~15 MB binary per uploaded file (e.g. a Bhavcopy zip)
 

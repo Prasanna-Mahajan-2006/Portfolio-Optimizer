@@ -8,10 +8,10 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Space+Mono:wght@400;700&display=swap" />
-  <link rel="stylesheet" href="/styles.css?v=0.20.0" />
+  <link rel="stylesheet" href="/styles.css?v=0.21.0" />
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js" defer></script>
   <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.2/dist/jspdf.umd.min.js" defer></script>
-  <script src="/app.js?v=0.12.0" defer></script>
+  <script src="/app.js?v=0.13.0" defer></script>
 </head>
 <body>
   <header class="topbar">
@@ -33,6 +33,7 @@
   <main class="layout">
     <!-- ======================= INPUT PANEL ======================= -->
     <section class="panel inputs" aria-label="Inputs">
+      <p class="link-note" id="linkNote" role="status" hidden></p>
       <h2><span class="step">1</span> Choose data</h2>
       <div class="tabs" role="tablist">
         <button role="tab" data-source="demo" aria-selected="true">Demo</button>
@@ -128,10 +129,12 @@
           <h2><span class="step">3</span> Results</h2>
           <div class="results-actions">
             <button class="ghost" id="gotoRebal">Rebalance →</button>
+            <button class="ghost" id="shareLink" title="Copy a link that re-opens this analysis's settings">Share link</button>
             <button class="ghost" id="download">Download CSV</button>
             <button class="ghost" id="downloadPdf">Download PDF</button>
           </div>
         </div>
+        <p class="link-note share-note" id="shareNote" role="status" hidden></p>
         <p class="meta" id="period"></p>
         <ul class="warnings" id="warnings"></ul>
 
