@@ -218,6 +218,19 @@ button.primary kbd { margin-left: 6px; }
 .stress-stats { display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: 13px; margin-bottom: 8px; }
 .stress-stats .stress { color: var(--bad); }
 .stress-stats .muted { color: var(--muted); }
+.stress-filter { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0; }
+.stress-filter button { border: 1px solid var(--border); background: transparent; color: var(--muted);
+  padding: 5px 10px; border-radius: 999px; font: inherit; font-size: 13px; cursor: pointer; }
+.stress-filter button span { font-family: var(--font-mono); font-size: 11px; opacity: 0.8; }
+.stress-filter button[aria-pressed="true"] { background: var(--accent-soft); color: var(--text);
+  border-color: var(--accent); font-weight: 600; }
+.stress-summary td small { display: block; color: var(--muted); font-size: 11px; }
+.stress-summary td.stress { color: var(--bad); font-weight: 600; }
+.stress-summary tr.uncovered td, .stress-summary tr.uncovered td.stress { color: var(--muted); font-weight: 400; }
+.kind-pill { display: inline-block; padding: 1px 8px; border-radius: 999px; font-size: 11px; font-weight: 600;
+  vertical-align: middle; background: rgb(127 127 127 / 0.14); color: var(--text); white-space: nowrap; }
+.kind-pill.rate { background: var(--warn-bg); color: var(--warn-text); }
+.stress-episode .hint { margin: 0 0 6px; }
 #stressIntro code { font-size: 12px; background: rgb(127 127 127 / 0.12); padding: 1px 4px; border-radius: 4px; }
 .drop.compact { padding: 12px; font-size: 13px; margin-top: 8px; }
 

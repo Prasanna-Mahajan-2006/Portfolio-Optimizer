@@ -48,7 +48,7 @@ You bring the data — the tool never fetches live prices. Four ways to feed it 
     Sharpe, historical CAGR, max drawdown, VaR/CVaR, the efficient frontier, and a growth chart vs equal weight.
   - **Diversification** — a correlation heatmap plus a *correlation-regime diagnostic* (rolling average
     correlation with drawdowns, and a normal-vs-crisis comparison — because correlations spike in a crash).
-  - **Stress tests** — see below (replays your uploaded history through 2008 / 2020 / 2022).
+  - **Stress tests** — see below (replays your uploaded history through 8 past crashes and rate shocks).
   - **Projection** — a *range* of possible future outcomes (default 1 year, adjustable up to 3), drawn by resampling
     your own return history (a block-bootstrap simulation). Shown as a percentile fan (5–95% / 25–75% bands + median),
     **never a single number** — it's a hypothetical simulation, **not a prediction or performance claim**.
@@ -70,11 +70,17 @@ You bring the data — the tool never fetches live prices. Four ways to feed it 
 
 New to any of these terms? The [`/how`](app/static/how.html) page explains each one in plain language.
 
-## Named historical stress tests (2008 · 2020 · 2022)
+## Named historical stress tests (crashes & rate shocks, 2008 to 2025)
 
-The **Stress tests** tab replays your optimised mix through three real crashes — the **2008 GFC**, the
-**March 2020 COVID crash** and the **2022 drawdown** — showing the actual drawdown depth, worst single day and
-price path, versus an equal-weight split and the **NIFTY 50** index.
+The **Stress tests** tab replays your optimised mix through eight real episodes, showing the actual drawdown
+depth, worst single day and price path, versus an equal-weight split and the **NIFTY 50** index:
+
+- **Market crashes:** 2008 GFC · 2011 Eurozone debt crisis · 2015–16 China slowdown · March 2020 COVID crash ·
+  2024–25 correction.
+- **Rate shocks** (periods when bond yields jumped): 2013 taper tantrum · 2018 yield spike & IL&FS · 2022 rate hikes.
+
+Filter by type, compare every episode in one summary table, and open a chart for each window your data covers.
+These are historical replays, not forecasts of rates or markets.
 
 **It runs on the data you provide.** The portfolio replay reuses the price history you already uploaded (no
 re-entry), and you can drop in a **NIFTY 50** history CSV (from [niftyindices.com](https://www.niftyindices.com/reports/historical-data))
@@ -177,6 +183,14 @@ tests/             pytest suite
 
 Everything below stays on the "educational calculator" side of the line — no security suggestions, no
 buy/sell/hold, no return promises (see [docs/COMPLIANCE.md](docs/COMPLIANCE.md)).
+
+### v3.6 — more stress episodes & rate shocks
+- **Eight named stress episodes** (was three), 2008 to 2025, each tagged **Market crash** or **Rate shock**: adds
+  the 2011 Eurozone debt crisis, the 2013 taper tantrum, the 2015–16 China slowdown, the 2018 yield spike & IL&FS
+  shock and the 2024–25 correction; the 2022 drawdown is now filed as a rate shock.
+- **Stress tab:** a crash / rate-shock filter, a summary table of every episode (your mix vs equal weight vs NIFTY 50
+  drawdown), a one-line note on what happened in each window, and chart cards only for windows your data covers.
+- CSV export's stress section now carries each episode's type, window and equal-weight drawdown.
 
 ### v3.5 — shareable result links
 - **Share link** button on the optimizer's results header. It encodes the last run's inputs (data source,

@@ -603,12 +603,12 @@ function renderCorrelationRegime(cr) {
     `portfolio spent below its prior peak (${cr.stress_days} of ${cr.stress_days + cr.normal_days} periods).`;
 }
 
-// Named historical stress tests: replay the optimised portfolio through 2008 / Mar 2020 /
-// 2022 using the user's OWN uploaded price history, with an optional NIFTY 50 file they drop
-// in to overlay the market. Lazy (loaded on tab open). Descriptive, historical, hypothetical.
+// Named historical stress tests: replay the optimised portfolio through past market crashes and
+// rate shocks (2008 → 2025) using the user's OWN uploaded price history, with an optional NIFTY 50
+// file they drop in to overlay the market. Lazy (loaded on tab open). Descriptive, historical.
 async function loadStress() {
   if (!state.last) return;
-  $("#stressIntro").textContent = "Replaying your portfolio through 2008, 2020 and 2022…";
+  $("#stressIntro").textContent = "Replaying your portfolio through past crashes and rate shocks…";
   try {
     const body = { ...state.last.request };
     if (state.niftyCsv) body.nifty_csv = state.niftyCsv;
@@ -637,6 +637,9 @@ function readNifty(file) {
   r.readAsText(file);
 }
 
+// Episode filter for the stress tab. Remembered across runs (in memory only).
+const STRESS_FILTERS = { all: "All episodes", crash: "Market crashes", rate: "Rate shocks" };
+
 function renderStress(s) {
   const card = $("#stressCard");
   if (!s) { card.hidden = true; return; }
@@ -644,21 +647,48 @@ function renderStress(s) {
   // Clear any charts from a previous run before rebuilding.
   Object.keys(charts).filter((k) => k.startsWith("stress_")).forEach((k) => { charts[k].destroy(); delete charts[k]; });
 
-  const anyCovered = s.episodes.some((e) => e.portfolio.available || e.market.available);
-  if (!anyCovered) {
+  const covered = (e) => e.portfolio.available || e.market.available;
+  if (!s.episodes.some(covered)) {
     $("#stressIntro").innerHTML = s.source === "demo"
-      ? "The demo data doesn't reach these crash windows. Upload real price history (Security-wise, Bhavcopy or CSV) spanning 2008, March 2020 or 2022 to replay your portfolio here."
-      : "Your uploaded history doesn't overlap these crash windows — upload longer history covering 2008, March 2020 or 2022 to see the replay.";
+      ? "The demo data doesn't reach these windows. Upload real price history (Security-wise, Bhavcopy or CSV) spanning any of the episodes below (2008 to 2025) to replay your portfolio here."
+      : "Your uploaded history doesn't overlap any of these windows. Upload longer history covering one of the episodes below (2008 to 2025) to see the replay.";
   } else {
     $("#stressIntro").innerHTML =
-      "How your optimised mix — and the market, when you add a NIFTY 50 file — would have moved through each crash, from your own price history.";
+      "How your optimised mix (and the market, when you add a NIFTY 50 file) would have moved through past " +
+      "<b>market crashes</b> and <b>rate shocks</b> (periods when bond yields jumped), from your own price history.";
   }
   if (s.nifty_error) $("#stressIntro").innerHTML += ` <span class="muted">(${esc(s.nifty_error)})</span>`;
 
   const dd = (p) => (p && p.max_drawdown != null ? pct(p.max_drawdown, 1) : "—");
   const wd = (p) => (p && p.worst_day != null ? pct(p.worst_day, 1) : "—");
+  const pill = (e) => `<span class="kind-pill${e.kind === "rate" ? " rate" : ""}">${esc(e.kind_label || "")}</span>`;
 
-  $("#stressEpisodes").innerHTML = s.episodes.map((ep) => {
+  const filter = STRESS_FILTERS[state.stressFilter] ? state.stressFilter : "all";
+  const inFilter = (e) => filter === "all" || e.kind === filter;
+  const shown = s.episodes.filter(inFilter);
+  const count = (k) => s.episodes.filter((e) => k === "all" || e.kind === k).length;
+  const filters = `<div class="stress-filter" role="group" aria-label="Show episodes">` +
+    Object.entries(STRESS_FILTERS).map(([k, label]) =>
+      `<button type="button" data-sfilter="${k}" aria-pressed="${k === filter}">${label} <span>${count(k)}</span></button>`).join("") +
+    `</div>`;
+
+  // Summary: one row per episode, so every window can be compared at a glance.
+  const summary = `<div class="scroll"><table class="table stress-summary">
+    <tr><th>Episode</th><th>Type</th><th>Your mix</th><th>Equal weight</th><th>NIFTY 50</th></tr>
+    ${shown.map((e) => `<tr${covered(e) ? "" : ' class="uncovered"'}>
+      <td>${esc(e.label)}<small>${e.start} → ${e.end}</small></td><td>${pill(e)}</td>
+      <td class="stress">${e.portfolio.available ? dd(e.portfolio.portfolio) : "—"}</td>
+      <td>${e.portfolio.available ? dd(e.portfolio.equal_weight) : "—"}</td>
+      <td>${e.market.available ? dd(e.market) : "—"}</td></tr>`).join("")}
+    </table></div>
+    <p class="hint">Each figure is the deepest peak-to-trough drawdown inside that window. "—" means your data
+      doesn't cover it (or, for NIFTY 50, no index file was added).</p>`;
+
+  const missing = shown.filter((e) => !covered(e));
+  const missingNote = missing.length && missing.length < shown.length
+    ? `<p class="hint">Not covered by your data: ${missing.map((e) => esc(e.label)).join(" · ")}.</p>` : "";
+
+  $("#stressEpisodes").innerHTML = filters + summary + shown.filter(covered).map((ep) => {
     const m = ep.market, pf = ep.portfolio;
     let stats = m.available
       ? `<span><b>NIFTY 50</b>: drawdown <b class="stress">${dd(m)}</b>, worst day ${wd(m)}</span>`
@@ -669,17 +699,21 @@ function renderStress(s) {
     } else {
       stats += `<span class="muted">Your mix: ${esc(pf.reason || "your uploaded data doesn't cover this window.")}</span>`;
     }
-    const hasChart = m.available || pf.available;
     return `<div class="stress-episode">
-      <h4>${esc(ep.label)} <span class="win">${ep.start} → ${ep.end}</span></h4>
+      <h4>${esc(ep.label)} ${pill(ep)} <span class="win">${ep.start} → ${ep.end}</span></h4>
+      ${ep.note ? `<p class="hint">${esc(ep.note)}</p>` : ""}
       <div class="stress-stats">${stats}</div>
-      ${hasChart ? `<div class="chartbox short"><canvas id="stress_${ep.key}"></canvas></div>` : ""}
+      <div class="chartbox short"><canvas id="stress_${ep.key}"></canvas></div>
     </div>`;
-  }).join("");
+  }).join("") + missingNote;
+  $$("#stressEpisodes [data-sfilter]").forEach((b) => (b.onclick = () => {
+    state.stressFilter = b.dataset.sfilter;
+    renderStress(state.last && state.last.stress);
+  }));
 
-  // Build one line chart per episode (portfolio value rebased to 100 at the window start).
+  // Build one line chart per covered episode (portfolio value rebased to 100 at the window start).
   const t = themeColors();
-  s.episodes.forEach((ep) => {
+  shown.forEach((ep) => {
     const panels = [];
     if (ep.market.available) panels.push({ label: "NIFTY 50", color: t.text, p: ep.market });
     if (ep.portfolio.available) {
@@ -929,11 +963,12 @@ function downloadResults() {
   }
   const st = state.last.stress;
   if (st && st.episodes && st.episodes.some((e) => e.market.available || e.portfolio.available)) {
-    lines.push("", "stress_test,market_drawdown,portfolio_drawdown");
+    lines.push("", "stress_test,type,window,market_drawdown,portfolio_drawdown,equal_weight_drawdown");
     st.episodes.forEach((e) => {
       const md = e.market.available ? e.market.max_drawdown : "";
       const pd = e.portfolio.available ? e.portfolio.portfolio.max_drawdown : "";
-      lines.push(`${csvCell(e.label)},${md},${pd}`);
+      const ew = e.portfolio.available ? e.portfolio.equal_weight.max_drawdown : "";
+      lines.push(`${csvCell(e.label)},${csvCell(e.kind_label || "")},${e.start} to ${e.end},${md},${pd},${ew}`);
     });
   }
   const rb = state.last.rebalance;

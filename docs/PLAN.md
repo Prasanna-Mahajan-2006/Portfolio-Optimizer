@@ -125,8 +125,14 @@ Browser (static HTML/JS + Chart.js)  ──JSON──►  FastAPI  ──►  da
   (compressed) so non-demo links reproduce fully.
 - PDF report export. ✅ *Built* (v3.1).
 - Optional accounts to save portfolios (triggers DPDP/GDPR obligations — consent, retention, deletion)
-- Scenario / stress tests (2008, 2020 COVID crash, rate shocks). *Started:* **named historical stress tests**
-  replay three real crashes (2008 GFC, March 2020, 2022) from a **local reference library** (gitignored
+- Scenario / stress tests (2008, 2020 COVID crash, rate shocks). ✅ *Built.* **Named historical stress tests**
+  replay **eight real episodes, 2008 to 2025**, each tagged by kind (`optimizer.STRESS_EPISODES`):
+  *market crashes* (2008 GFC, 2011 Eurozone debt crisis, 2015–16 China slowdown, March 2020 COVID, 2024–25
+  correction) and *rate shocks*, i.e. windows when bond yields jumped (2013 taper tantrum, 2018 yield spike &
+  IL&FS, 2022 rate hikes). The Stress tab adds a crash / rate-shock filter, a one-table summary of every episode
+  (your mix vs equal weight vs NIFTY 50 drawdown) and a chart card per covered window; the CSV export carries the
+  type and window. Rate shocks are *historical replays*, not hypothetical rate moves on the equity mix (the bond
+  tool's parallel yield-shift covers that for bonds). Originally three crashes, from a **local reference library** (gitignored
   `app/reference/`, loaded once) — real drawdown depth and worst day, not Monte Carlo. Ships Nifty-first
   (market context always shown); the engine is symbol-agnostic, so dropping per-stock history into the
   reference auto-enables the optimized-mix-vs-equal-weight replay with no code change. **Also user-driven now:**
@@ -212,5 +218,6 @@ professional,"** and out of any public service without a tax-professional/lawyer
 build track, not an extension of the public tool.
 
 ### Coverage of existing features
-- **Named stress tests** cover three episodes, Nifty-first, from a local reference. *Planned:* more episodes and
-  indices, a broader per-stock reference, and automated reference refresh (ties to "Automated fetch" above).
+- **Named stress tests** cover eight episodes (crashes and rate shocks, 2008 to 2025), Nifty-first. *Planned:*
+  more indices, a broader per-stock reference, automated reference refresh (ties to "Automated fetch" above), and
+  possibly non-parallel curve shocks (steepener/flattener) in the bond tool.

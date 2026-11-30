@@ -79,14 +79,18 @@ procedure, and a grievance officer contact (DPDP).
   yields only. It is meant for a personal/local build (source URL configurable via `GSEC_FEED_URL`), and the server
   prints a startup notice when it is on. **Before any public deployment: keep it off unless the source's
   redistribution terms are confirmed.**
-- **Named historical stress tests (reference library).** The 2008 / March 2020 / 2022 replays read local
-  NSE Security-wise prices and NIFTY 50 index history from a **gitignored** `app/reference/` folder — this data
+- **Named historical stress tests (reference library).** The named-episode replays (8 market crashes and rate
+  shocks, 2008 to 2025) read local NSE Security-wise prices and NIFTY 50 index history from a **gitignored** `app/reference/` folder — this data
   is **never committed and never redistributed in the repo**. Displaying it to the public is the same licensing
   question as any market data (this section): personal/local use of NSE/niftyindices downloads is generally fine,
   but public display likely needs a licence. Because of this the feature is **OFF by default** — a bare deployment
   serves nothing. It is enabled only by an explicit, local opt-in (`ENABLE_STRESS_REFERENCE=1`, or the gitignored
   marker file `app/reference/.enabled`), and the server prints a startup notice stating whether it is enabled.
   **Before any public deployment: leave it disabled unless data-display licensing is confirmed.**
+  - **Rate shocks are historical windows, not rate calls.** The "rate shock" episodes (2013 taper tantrum, 2018
+    yield spike, 2022 hikes) replay what the user's own assets did while yields rose in the past. They make no
+    forecast of rates and no "reduce duration / move to cash" suggestion; each episode's one-line note states only
+    what happened.
   - **User-supplied replay (`/api/stress`).** The stress tab also replays the portfolio through the crash windows
     from the price history the *user* uploaded, plus an optional NIFTY 50 CSV they upload. This uses the same
     upload model as the CSV/NSE tabs: the user is responsible for their rights to that data (stated in `/legal`),

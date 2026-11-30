@@ -200,8 +200,39 @@ def test_stress_test_portfolio_available():
 
 def test_stress_test_no_reference():
     out = optimizer.stress_test({}, ["AAA", "BBB"], [0.5, 0.5])
-    assert out["has_reference"] is False and len(out["episodes"]) == 3
+    assert out["has_reference"] is False and len(out["episodes"]) == len(optimizer.STRESS_EPISODES)
     assert all(e["market"]["available"] is False for e in out["episodes"])
+
+
+def test_stress_episodes_catalogue():
+    # Crashes and rate shocks, in date order, each a valid window with a known kind.
+    eps = optimizer.STRESS_EPISODES
+    keys = [e["key"] for e in eps]
+    assert len(keys) == len(set(keys)) >= 8
+    starts = [pd.Timestamp(e["start"]) for e in eps]
+    assert starts == sorted(starts)
+    for e in eps:
+        assert pd.Timestamp(e["start"]) < pd.Timestamp(e["end"])
+        assert e["kind"] in optimizer.STRESS_KINDS and e["note"]
+    rate = {e["key"] for e in eps if e["kind"] == "rate"}
+    assert {"taper_2013", "yields_2018", "bear_2022"} <= rate
+    assert {"gfc_2008", "covid_2020"} <= {e["key"] for e in eps if e["kind"] == "crash"}
+
+
+def test_stress_test_rate_shock_replay():
+    # A falling series inside the 2013 taper-tantrum window replays under the "rate" kind.
+    dates = pd.bdate_range("2013-05-01", "2013-09-30")
+    n = len(dates)
+    ref = {"AAA": pd.Series(np.linspace(100, 85, n), index=dates),
+           "BBB": pd.Series(np.linspace(100, 95, n), index=dates)}
+    out = optimizer.stress_test(ref, ["AAA", "BBB"], [0.5, 0.5])
+    assert out["kinds"] == {"crash": "Market crash", "rate": "Rate shock"}
+    taper = next(e for e in out["episodes"] if e["key"] == "taper_2013")
+    assert taper["kind"] == "rate" and taper["kind_label"] == "Rate shock"
+    assert taper["portfolio"]["available"] is True
+    assert taper["portfolio"]["portfolio"]["max_drawdown"] == pytest.approx(-0.10, abs=0.01)
+    covid = next(e for e in out["episodes"] if e["key"] == "covid_2020")
+    assert covid["kind"] == "crash" and covid["portfolio"]["available"] is False
 
 
 # ---- minimum-trade / tax-aware rebalancing ----
@@ -357,7 +388,7 @@ def test_api_optimize_has_stress():
     r = client.post("/api/optimize", json={"source": "demo", "max_weight": 0.4})
     assert r.status_code == 200
     st = r.json()["stress"]
-    assert {e["key"] for e in st["episodes"]} == {"gfc_2008", "covid_2020", "bear_2022"}
+    assert {e["key"] for e in st["episodes"]} == {e["key"] for e in optimizer.STRESS_EPISODES}
     assert "has_reference" in st
     for e in st["episodes"]:
         assert "market" in e and "portfolio" in e
@@ -392,7 +423,7 @@ def test_api_stress_demo_out_of_range():
     r = client.post("/api/stress", json={"source": "demo", "max_weight": 0.4})
     assert r.status_code == 200
     body = r.json()
-    assert {e["key"] for e in body["episodes"]} == {"gfc_2008", "covid_2020", "bear_2022"}
+    assert {e["key"] for e in body["episodes"]} == {e["key"] for e in optimizer.STRESS_EPISODES}
     # demo data is recent/synthetic, so the 2008 replay can't be built from it
     gfc = next(e for e in body["episodes"] if e["key"] == "gfc_2008")
     assert gfc["portfolio"]["available"] is False

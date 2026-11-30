@@ -320,11 +320,36 @@ def _finite_round(x, nd: int = 4) -> float | None:
 NIFTY_KEY = "NIFTY 50"
 _STRESS_MIN_ROWS = 15  # a window needs at least this many trading days to be meaningful
 
-# Peak → trough windows for each named crash (bounds; the trough is found inside).
+# Windows for each named episode (bounds; the peak and trough are found inside), in date order.
+# `kind` groups them: "crash" = a broad equity sell-off; "rate" = a rate shock, i.e. a period when
+# bond yields jumped (taper tantrum, 2018 yield spike, 2022 hikes). Every window is a real past
+# period replayed from the user's own data — historical and descriptive, never a forecast.
+STRESS_KINDS = {"crash": "Market crash", "rate": "Rate shock"}
 STRESS_EPISODES = (
-    {"key": "gfc_2008", "label": "2008 Global Financial Crisis", "start": "2008-01-01", "end": "2009-03-31"},
-    {"key": "covid_2020", "label": "COVID-19 crash (March 2020)", "start": "2020-02-01", "end": "2020-04-30"},
-    {"key": "bear_2022", "label": "2022 rate-hike drawdown", "start": "2021-10-01", "end": "2022-06-30"},
+    {"key": "gfc_2008", "kind": "crash", "label": "2008 Global Financial Crisis",
+     "start": "2008-01-01", "end": "2009-03-31",
+     "note": "Lehman Brothers' collapse and a global credit freeze."},
+    {"key": "euro_2011", "kind": "crash", "label": "2011 Eurozone debt crisis",
+     "start": "2010-11-01", "end": "2011-12-31",
+     "note": "European sovereign-debt stress and the US credit-rating downgrade, with high inflation at home."},
+    {"key": "taper_2013", "kind": "rate", "label": "2013 taper tantrum",
+     "start": "2013-05-01", "end": "2013-09-30",
+     "note": "Signs the US Fed would slow its bond buying sent bond yields sharply higher and the rupee lower."},
+    {"key": "china_2015", "kind": "crash", "label": "2015–16 China slowdown",
+     "start": "2015-03-01", "end": "2016-02-29",
+     "note": "China's growth scare and yuan devaluation weighed on emerging markets."},
+    {"key": "yields_2018", "kind": "rate", "label": "2018 yield spike & IL&FS credit shock",
+     "start": "2018-08-01", "end": "2018-10-31",
+     "note": "Rising US and Indian bond yields, a weak rupee and the IL&FS default."},
+    {"key": "covid_2020", "kind": "crash", "label": "COVID-19 crash (March 2020)",
+     "start": "2020-02-01", "end": "2020-04-30",
+     "note": "Pandemic lockdowns triggered a sharp, fast global sell-off."},
+    {"key": "bear_2022", "kind": "rate", "label": "2022 rate-hike drawdown",
+     "start": "2021-10-01", "end": "2022-06-30",
+     "note": "Central banks, including the RBI and the US Fed, raised rates quickly to fight inflation."},
+    {"key": "correction_2024", "kind": "crash", "label": "2024–25 market correction",
+     "start": "2024-09-01", "end": "2025-04-30",
+     "note": "Heavy foreign selling after record highs, then US tariff worries."},
 )
 
 
@@ -387,7 +412,7 @@ def _portfolio_panel(reference: dict, assets: list, weights, start, end) -> dict
 
 
 def stress_test(reference: dict, assets: list, weights, episodes=STRESS_EPISODES) -> dict:
-    """Replay named historical crashes from the local reference library.
+    """Replay named historical episodes (market crashes and rate shocks) from a reference.
 
     For each episode returns a `market` panel (NIFTY 50, always shown when its data is
     loaded) and a `portfolio` panel (the optimized mix vs equal weight, shown when every
@@ -397,12 +422,14 @@ def stress_test(reference: dict, assets: list, weights, episodes=STRESS_EPISODES
     out = []
     for ep in episodes:
         start, end = pd.Timestamp(ep["start"]), pd.Timestamp(ep["end"])
+        kind = ep.get("kind", "crash")
         out.append({
             "key": ep["key"], "label": ep["label"], "start": ep["start"], "end": ep["end"],
+            "kind": kind, "kind_label": STRESS_KINDS.get(kind, kind), "note": ep.get("note", ""),
             "market": _index_panel(nifty, start, end),
             "portfolio": _portfolio_panel(reference, assets, weights, start, end),
         })
-    return {"episodes": out, "has_reference": bool(reference),
+    return {"episodes": out, "kinds": dict(STRESS_KINDS), "has_reference": bool(reference),
             "reference_symbols": sorted(reference.keys()) if reference else []}
 
 
